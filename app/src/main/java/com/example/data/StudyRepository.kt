@@ -2,14 +2,12 @@ package com.example.data
 
 import android.content.Context
 import com.example.data.local.StudyDatabase
-import com.example.ml.FocusLogisticRegression
 import com.example.model.ChatMessage
 import com.example.model.CoveredItem
 import com.example.model.ExtractedTopicDraft
 import com.example.model.PlannerSlot
 import com.example.model.SessionStatus
 import com.example.model.StudySession
-import com.example.model.Subject
 import com.example.model.Topic
 import com.example.model.TopicStatus
 import com.example.model.UserProfile
@@ -34,8 +32,6 @@ class StudyRepository(
     private val dao = db.studyDao()
 
     fun observeProfile(): Flow<UserProfile?> = dao.observeProfile()
-
-    fun observeSubjects(): Flow<List<Subject>> = dao.observeSubjects()
 
     fun observeTopics(): Flow<List<Topic>> = dao.observeTopics()
 
@@ -151,63 +147,15 @@ class StudyRepository(
         Result.failure(e)
     }
 
-    suspend fun updateMlWeightsAndStreak(
-        newWeights: List<Double>,
-        newBias: Double,
-        newSamplesSeen: Long,
-        newStreakDays: Long
-    ): Result<Unit> = try {
+    suspend fun incrementStreakIfCompleted(completed: Boolean): Result<Unit> = try {
+        if (!completed) return Result.success(Unit)
         val existing = dao.getProfileOnce() ?: UserProfile()
         dao.upsertProfile(
             existing.copy(
-                mlWeights = newWeights.take(6).ifEmpty { FocusLogisticRegression.DEFAULT_WEIGHTS },
-                mlBias = newBias,
-                mlSamplesSeen = newSamplesSeen.coerceIn(0L, 100_000L),
-                streakDays = newStreakDays.coerceIn(0L, 10_000L),
+                streakDays = (existing.streakDays + 1L).coerceIn(0L, 10_000L),
                 updatedAtMs = System.currentTimeMillis()
             )
         )
-        Result.success(Unit)
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        Result.failure(e)
-    }
-
-    suspend fun createSubject(name: String, colorHex: String): Result<String> = try {
-        val cleanName = name.trim().take(80)
-        require(cleanName.isNotEmpty()) { "Subject name cannot be empty." }
-        val now = System.currentTimeMillis()
-        val id = UUID.randomUUID().toString()
-        dao.upsertSubject(
-            Subject(
-                id = id,
-                name = cleanName,
-                colorHex = colorHex,
-                createdAtMs = now,
-                updatedAtMs = now
-            )
-        )
-        Result.success(id)
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        Result.failure(e)
-    }
-
-    suspend fun updateSubject(subjectId: String, name: String, colorHex: String): Result<Unit> = try {
-        val cleanName = name.trim().take(80)
-        require(cleanName.isNotEmpty() && subjectId.isNotBlank())
-        dao.updateSubject(subjectId, cleanName, colorHex, System.currentTimeMillis())
-        Result.success(Unit)
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        Result.failure(e)
-    }
-
-    suspend fun deleteSubject(subjectId: String): Result<Unit> = try {
-        dao.deleteSubject(subjectId)
         Result.success(Unit)
     } catch (e: CancellationException) {
         throw e
@@ -534,7 +482,6 @@ class StudyRepository(
 
     fun exportAllUserDataJson(
         profile: UserProfile?,
-        subjects: List<Subject>,
         topics: List<Topic>,
         slots: List<PlannerSlot>,
         sessions: List<StudySession>,
@@ -556,13 +503,11 @@ class StudyRepository(
                     put("country", it.country)
                     put("defaultDurationMin", it.defaultDurationMin)
                     put("streakDays", it.streakDays)
-                    put("mlSamplesSeen", it.mlSamplesSeen)
                 }
             )
         }
-        root.put("subjects", JSONArray(subjects.map { JSONObject().put("id", it.id).put("name", it.name).put("colorHex", it.colorHex) }))
         root.put("topics", JSONArray(topics.map {
-            JSONObject().put("id", it.id).put("subjectId", it.subjectId).put("title", it.title).put("estMinutes", it.estMinutes).put("status", it.status)
+            JSONObject().put("id", it.id).put("title", it.title).put("estMinutes", it.estMinutes).put("status", it.status)
         }))
         root.put("plannerSlots", JSONArray(slots.map {
             JSONObject().put("id", it.id).put("topicTitle", it.topicTitle).put("dateKey", it.dateKey).put("startMinute", it.startMinute).put("endMinute", it.endMinute)

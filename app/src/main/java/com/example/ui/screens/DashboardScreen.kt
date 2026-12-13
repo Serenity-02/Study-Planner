@@ -40,7 +40,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.model.PlannerSlot
 import com.example.ui.components.BrandedFooter
-import com.example.ui.components.FocusPredictionCard
 import com.example.ui.components.ProfileAvatar
 import com.example.ui.components.ProgressRing
 import com.example.ui.components.parseHexColor
@@ -54,7 +53,7 @@ fun DashboardScreen(
     summary: DashboardSummary?,
     onStartNow: (topicId: String?, slotId: String?, durationMin: Int?) -> Unit,
     onGoToPlanner: () -> Unit,
-    onGoToSubjects: () -> Unit,
+    onGoToTopics: () -> Unit,
     onOpenHelpline: () -> Unit
 ) {
     if (summary == null) {
@@ -177,15 +176,15 @@ fun DashboardScreen(
                             }
                         } else {
                             Text(
-                                text = if (summary.topics.isEmpty()) "READY TO BEGIN?" else "NO SESSION SCHEDULED NEXT",
+                                text = if (summary.topics.isEmpty()) "ADD A TOPIC TO ENABLE TIMER" else "TIMER READY TO LOCK IN",
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                             Text(
                                 text = if (summary.topics.isEmpty()) {
-                                    "Add a subject and topic first, or upload study notes to extract topics."
+                                    "Add at least one study topic first. The Focus Timer unlocks automatically once you add a topic."
                                 } else {
-                                    "Start an instant Focus Lock session or schedule a slot on today's timeline."
+                                    "Topics are ready! Open the Focus Timer to lock your screen and begin studying."
                                 },
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -193,7 +192,7 @@ fun DashboardScreen(
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 if (summary.topics.isEmpty()) {
                                     Button(
-                                        onClick = onGoToSubjects,
+                                        onClick = onGoToTopics,
                                         modifier = Modifier
                                             .weight(1f)
                                             .height(48.dp)
@@ -204,10 +203,12 @@ fun DashboardScreen(
                                 } else {
                                     Button(
                                         onClick = {
+                                            val firstTopic = summary.topics.firstOrNull()
                                             onStartNow(
-                                                summary.topics.firstOrNull()?.id,
+                                                firstTopic?.id,
                                                 null,
-                                                summary.prediction.recommendedDurationMin
+                                                firstTopic?.estMinutes?.toInt()?.coerceIn(5, 240)
+                                                    ?: (summary.profile?.defaultDurationMin ?: 25L).toInt()
                                             )
                                         },
                                         modifier = Modifier
@@ -217,11 +218,12 @@ fun DashboardScreen(
                                     ) {
                                         Icon(Icons.Filled.PlayArrow, contentDescription = null)
                                         Spacer(Modifier.width(6.dp))
-                                        Text("Start Now")
+                                        Text("Open Timer")
                                     }
                                 }
                                 OutlinedButton(
                                     onClick = onGoToPlanner,
+                                    enabled = summary.topics.isNotEmpty(),
                                     modifier = Modifier
                                         .weight(1f)
                                         .height(48.dp)
@@ -280,23 +282,13 @@ fun DashboardScreen(
                                 }
                             }
                             Text(
-                                text = "${summary.subjects.size} subject(s) · ${summary.sessions.size} total session(s)",
+                                text = "${summary.topics.size} topic(s) · ${summary.sessions.size} total session(s)",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
                 }
-            }
-
-            // On-Device ML Logistic Regression Predictor
-            item {
-                FocusPredictionCard(
-                    prediction = summary.prediction,
-                    onApplyRecommendedDuration = { recMin ->
-                        onStartNow(summary.topics.firstOrNull()?.id, null, recMin)
-                    }
-                )
             }
 
             // Today's Scheduled Slots

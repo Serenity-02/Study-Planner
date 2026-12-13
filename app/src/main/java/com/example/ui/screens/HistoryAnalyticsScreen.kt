@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -37,11 +36,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.ml.FocusLogisticRegression
 import com.example.model.SessionStatus
 import com.example.model.StudySession
 import com.example.ui.components.BrandedFooter
-import com.example.ui.components.FocusPredictionCard
 import com.example.ui.theme.AmberWarning
 import com.example.ui.theme.CrimsonDanger
 import com.example.ui.theme.TealAccent
@@ -71,8 +68,6 @@ fun HistoryAnalyticsScreen(
     val earlyExitCount = sessions.count { it.status == SessionStatus.EXITED_EARLY.wireValue }
     val totalLeaves = sessions.sumOf { it.tabLeaveCount.toInt() }
     val weeklySeries = remember(sessions) { computeLastSevenDayMinutes(sessions) }
-    val weights = FocusLogisticRegression.normalizedWeights(summary.profile?.mlWeights.orEmpty())
-    val bias = summary.profile?.mlBias ?: FocusLogisticRegression.DEFAULT_BIAS
 
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
@@ -134,39 +129,6 @@ fun HistoryAnalyticsScreen(
                 }
             }
 
-            // Logistic Regression ML Prediction + Weights
-            item {
-                FocusPredictionCard(prediction = summary.prediction)
-            }
-
-            item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.Psychology, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            Spacer(Modifier.width(8.dp))
-                            Text("Logistic Regression Model Weights", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        }
-                        val names = listOf("Duration", "Time Rhythm", "App Leaves", "Exit Rate", "Streak", "Notes Prep")
-                        names.forEachIndexed { idx, label ->
-                            Text(
-                                text = "$label (w$idx): ${String.format(Locale.US, "%+.2f", weights[idx])}",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Text(
-                            text = "Intercept (b): ${String.format(Locale.US, "%+.2f", bias)} · Updates via online SGD after every session",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
-            }
-
             // High Thinking Mode AI Diagnostic
             item {
                 Card(
@@ -180,7 +142,7 @@ fun HistoryAnalyticsScreen(
                             Text("Deep Study Coaching (High Thinking Mode)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         }
                         Text(
-                            "Runs extended Gemini reasoning on your focus logs, exit reasons, and ML weights.",
+                            "Runs extended AI reasoning on your focus logs and early-exit reasons.",
                             style = MaterialTheme.typography.bodyMedium
                         )
                         Button(
@@ -216,7 +178,7 @@ fun HistoryAnalyticsScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = "No focus sessions recorded yet. Start a Focus Lock session to build your history and train the ML predictor.",
+                            text = "No focus sessions recorded yet. Add a topic and start the Focus Timer to build your study history.",
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.padding(16.dp)
                         )
@@ -333,7 +295,7 @@ private fun SessionLogCard(session: StudySession) {
                 }
             }
             Text(
-                text = "${session.subjectName} · ${session.durationMin}m · $dateStr · ${session.tabLeaveCount} leave(s)",
+                text = "${session.durationMin}m · $dateStr · ${session.tabLeaveCount} leave(s)",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

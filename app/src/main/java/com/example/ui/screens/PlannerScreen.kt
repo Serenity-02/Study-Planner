@@ -62,7 +62,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.example.model.PlannerSlot
-import com.example.model.Subject
 import com.example.model.Topic
 import com.example.ui.components.BrandedFooter
 import com.example.ui.components.parseHexColor
@@ -74,7 +73,6 @@ import java.util.Locale
 
 @Composable
 fun PlannerScreen(
-    subjects: List<Subject>,
     topics: List<Topic>,
     slots: List<PlannerSlot>,
     onAddSlot: (Topic, String, String, Int, Int, Boolean) -> Unit,
@@ -165,7 +163,7 @@ fun PlannerScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
-                                text = "Add at least one Subject and Topic in the Subjects tab before scheduling planner slots.",
+                                text = "Add at least one topic in the Topics tab before scheduling planner slots.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 modifier = Modifier.padding(16.dp)
                             )
@@ -234,7 +232,6 @@ fun PlannerScreen(
     if (showCreateDialog && topics.isNotEmpty()) {
         CreateSlotDialog(
             topics = topics,
-            subjects = subjects,
             dayChoices = dayChoices,
             initialDateIndex = selectedDateIndex,
             existingSlots = slots,
@@ -361,7 +358,6 @@ private fun SlotChipCard(
 @Composable
 private fun CreateSlotDialog(
     topics: List<Topic>,
-    subjects: List<Subject>,
     dayChoices: List<DayOption>,
     initialDateIndex: Int,
     existingSlots: List<PlannerSlot>,
@@ -379,7 +375,7 @@ private fun CreateSlotDialog(
     val selectedDay = dayChoices[dayIdx]
     val startMinute = startHour * 60
     val endMinute = (startMinute + durationMin).coerceAtMost(1440)
-    val subjectColorHex = subjects.firstOrNull { it.id == selectedTopic.subjectId }?.colorHex ?: "#3B3F8F"
+    val subjectColorHex = "#3B3F8F"
 
     val overlaps = existingSlots.any { slot ->
         slot.dateKey == selectedDay.dateKey &&

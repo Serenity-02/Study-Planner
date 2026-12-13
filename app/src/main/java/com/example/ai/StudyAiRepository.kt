@@ -69,12 +69,12 @@ class StudyAiRepository {
             Customer support email: rgoenka@gmail.com.
 
             Knowledge Base (facts you must know):
-            1. Subjects & Topics: Students can create subjects, add topics manually, paste lists, or upload TXT/PDF/DOCX files (max 5 MB) to extract topics and review them before saving.
+            1. Topics: Students add study topics manually, paste lists, or upload TXT/PDF/DOCX files (max 5 MB) to extract topics and review them before saving. Adding at least one topic enables the Focus Timer.
             2. Day & Hour Planner: Schedule study slots on Day/Week views, get overlap warnings, enable 10-minute session reminders, and launch sessions straight from a slot.
-            3. Focus Lock & Screen Pinning: Starting a session opens a dark, low-glare full-screen timer backed by stored start/end timestamps, keeps the screen awake, blocks the back button, and counts how many times the student leaves the app. Be 100% honest: no mobile app or website can forcibly lock OS hardware buttons without the user enabling Android Screen Pinning or Guided Access (we provide an in-app Screen Pinning guide).
+            3. Focus Lock & Screen-Off Lockout: Starting the timer enters a pitch-black Screen-Off Lockout screen backed by stored start/end timestamps, blocks the back button, requests Android Screen Pinning, and counts app-leave events. Be 100% honest: no mobile app can power off device hardware or block emergency calls without OS Device Admin, and we provide an in-app Screen Pinning guide.
             4. Completion & Alarm: When the countdown ends, an alarm rings until the student taps "Stop Alarm" and logs which subtopics they covered.
             5. Emergency Exit & Puzzle Unlock: If a student must leave early, they confirm exit and must solve 3 puzzle questions generated from what they covered in the session (or recent covered topics). Wrong answers serve a replacement question; max 10 attempts triggers a 5-minute cooldown. Real-life emergencies can still access device emergency call controls.
-            6. Analytics & ML: STUDY PLANNER uses an on-device Logistic Regression model that predicts completion probability and recommends optimal session lengths based on history.
+            6. History & Analytics: STUDY PLANNER tracks completed sessions, early exits, streaks, and 7-day study minutes, with an optional Deep Study Coaching diagnostic.
 
             Guardrails:
             - Be warm, concise, practical, and honest.

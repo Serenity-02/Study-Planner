@@ -9,9 +9,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.ai.StudyAiRepository
 import com.example.data.StudyRepository
-import com.example.ml.FocusFeatures
-import com.example.ml.FocusLogisticRegression
-import com.example.ml.FocusPrediction
 import com.example.model.ChatMessage
 import com.example.model.CoveredItem
 import com.example.model.ExtractedTopicDraft
@@ -20,7 +17,6 @@ import com.example.model.PlannerSlot
 import com.example.model.PuzzleQuestion
 import com.example.model.SessionStatus
 import com.example.model.StudySession
-import com.example.model.Subject
 import com.example.model.Topic
 import com.example.model.TopicStatus
 import com.example.model.UserProfile
@@ -111,7 +107,6 @@ data class ChatUiState(
 
 data class DashboardSummary(
     val profile: UserProfile?,
-    val subjects: List<Subject>,
     val topics: List<Topic>,
     val slots: List<PlannerSlot>,
     val sessions: List<StudySession>,
@@ -120,8 +115,7 @@ data class DashboardSummary(
     val todaySlots: List<PlannerSlot>,
     val nextSlot: PlannerSlot?,
     val weeklyMinutes: Int,
-    val completedTopicsCount: Int,
-    val prediction: FocusPrediction
+    val completedTopicsCount: Int
 )
 
 class StudyViewModel(
@@ -157,14 +151,6 @@ class StudyViewModel(
         .catch { err ->
             if (err is CancellationException) throw err
             emit(DataState.Error(err.localizedMessage ?: "Failed to load profile"))
-        }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), DataState.Loading)
-
-    val subjectsState: StateFlow<DataState<List<Subject>>> = repository.observeSubjects()
-        .map<List<Subject>, DataState<List<Subject>>> { DataState.Ready(it) }
-        .catch { err ->
-            if (err is CancellationException) throw err
-            emit(DataState.Error(err.localizedMessage ?: "Failed to load subjects"))
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), DataState.Loading)
 
@@ -210,13 +196,11 @@ class StudyViewModel(
 
     val dashboardSummary: StateFlow<DashboardSummary?> = combine(
         profileState,
-        subjectsState,
         topicsState,
         slotsState,
         sessionsState
-    ) { profRes, subjRes, topRes, slotRes, sessRes ->
+    ) { profRes, topRes, slotRes, sessRes ->
         val profile = (profRes as? DataState.Ready)?.data
-        val subjects = (subjRes as? DataState.Ready)?.data.orEmpty()
         val topics = (topRes as? DataState.Ready)?.data.orEmpty()
         val slots = (slotRes as? DataState.Ready)?.data.orEmpty()
         val sessions = (sessRes as? DataState.Ready)?.data.orEmpty()
@@ -233,28 +217,8 @@ class StudyViewModel(
             .filter { it.status == SessionStatus.COMPLETED.wireValue && it.startAtMs >= sevenDaysAgoMs }
             .sumOf { it.durationMin.toInt() }
 
-        val finished = sessions.filter { it.status != SessionStatus.ACTIVE.wireValue }
-        val avgLeaves = if (finished.isNotEmpty()) finished.map { it.tabLeaveCount.toDouble() }.average() else 0.0
-        val earlyCount = finished.count { it.status == SessionStatus.EXITED_EARLY.wireValue }
-        val exitRate = if (finished.isNotEmpty()) earlyCount.toDouble() / finished.size else 0.12
-
-        val avgNotesLen = if (topics.isNotEmpty()) topics.map { it.notesText.length }.average().toInt() else 120
-        val plannedDur = (profile?.defaultDurationMin ?: 25L).toInt()
-        val prediction = FocusLogisticRegression.predictWithRecommendations(
-            weights = profile?.mlWeights ?: FocusLogisticRegression.DEFAULT_WEIGHTS,
-            bias = profile?.mlBias ?: FocusLogisticRegression.DEFAULT_BIAS,
-            samplesSeen = (profile?.mlSamplesSeen ?: 0L).toInt(),
-            plannedDurationMin = plannedDur,
-            hourOfDay = nowCal.get(Calendar.HOUR_OF_DAY),
-            avgLeaves = avgLeaves,
-            exitRate = exitRate,
-            streakDays = (profile?.streakDays ?: 0L).toInt(),
-            notesLength = avgNotesLen
-        )
-
         DashboardSummary(
             profile = profile,
-            subjects = subjects,
             topics = topics,
             slots = slots,
             sessions = sessions,
@@ -263,8 +227,7 @@ class StudyViewModel(
             todaySlots = todaySlots,
             nextSlot = nextSlot,
             weeklyMinutes = weeklyMinutes,
-            completedTopicsCount = topics.count { it.status == TopicStatus.COMPLETED.wireValue },
-            prediction = prediction
+            completedTopicsCount = topics.count { it.status == TopicStatus.COMPLETED.wireValue }
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), null)
 
@@ -310,26 +273,11 @@ class StudyViewModel(
         }
     }
 
-    // --- Subjects & Topics ---
-    fun addSubject(name: String, colorHex: String) {
+    // --- Topics ---
+    fun addTopic(title: String, notes: String, estMinutes: Int) {
         viewModelScope.launch {
-            repository.createSubject(name, colorHex)
-                .onSuccess { _bannerMessage.value = "Subject \"$name\" created." }
-                .onFailure { _bannerMessage.value = it.localizedMessage ?: "Failed to create subject." }
-        }
-    }
-
-    fun deleteSubject(subjectId: String) {
-        viewModelScope.launch {
-            repository.deleteSubject(subjectId)
-                .onFailure { _bannerMessage.value = it.localizedMessage ?: "Failed to delete subject." }
-        }
-    }
-
-    fun addTopic(subject: Subject, title: String, notes: String, estMinutes: Int) {
-        viewModelScope.launch {
-            repository.createTopic(subject.id, subject.name, title, notes, estMinutes)
-                .onSuccess { _bannerMessage.value = "Topic added to ${subject.name}." }
+            repository.createTopic("general", "Study Topic", title, notes, estMinutes)
+                .onSuccess { _bannerMessage.value = "Topic added! Focus Timer is now unlocked." }
                 .onFailure { _bannerMessage.value = it.localizedMessage ?: "Failed to add topic." }
         }
     }
@@ -348,7 +296,7 @@ class StudyViewModel(
         }
     }
 
-    fun parseAndExtractTopicsFromUri(context: Context, uri: Uri, subjectName: String) {
+    fun parseAndExtractTopicsFromUri(context: Context, uri: Uri) {
         viewModelScope.launch {
             _extractionState.value = ExtractionUiState(loading = true)
             val parsed = DocumentParser.extractText(context, uri)
@@ -360,11 +308,11 @@ class StudyViewModel(
                 return@launch
             }
             val doc = parsed.getOrThrow()
-            extractTopicsFromRawText(doc.text, subjectName, doc.fileName)
+            extractTopicsFromRawText(doc.text, doc.fileName)
         }
     }
 
-    fun extractTopicsFromRawText(rawText: String, subjectName: String, sourceFileName: String? = null) {
+    fun extractTopicsFromRawText(rawText: String, sourceFileName: String? = null) {
         viewModelScope.launch {
             _extractionState.value = ExtractionUiState(
                 loading = true,
@@ -372,7 +320,7 @@ class StudyViewModel(
                 rawText = rawText
             )
             try {
-                val drafts = aiRepository.extractTopicsFromText(rawText, subjectName)
+                val drafts = aiRepository.extractTopicsFromText(rawText, "Study Topics")
                 _extractionState.value = ExtractionUiState(
                     loading = false,
                     sourceFileName = sourceFileName,
@@ -418,12 +366,12 @@ class StudyViewModel(
         }
     }
 
-    fun saveExtractedDrafts(subject: Subject) {
+    fun saveExtractedDrafts() {
         val current = _extractionState.value
         viewModelScope.launch {
-            repository.batchCreateTopics(subject.id, subject.name, current.drafts, current.sourceFileName)
+            repository.batchCreateTopics("general", "Study Topic", current.drafts, current.sourceFileName)
                 .onSuccess { count ->
-                    _bannerMessage.value = "Saved $count extracted topic(s) to ${subject.name}."
+                    _bannerMessage.value = "Saved $count extracted topic(s)! Focus Timer is ready."
                     _extractionState.value = ExtractionUiState()
                 }
                 .onFailure {
@@ -633,7 +581,7 @@ class StudyViewModel(
         if (note.isNotBlank()) {
             repository.addCoveredItems(session.id, session.topicId, listOf(note))
         }
-        trainLogisticRegressionStep(session, completed = true)
+        repository.incrementStreakIfCompleted(completed = true)
     }
 
     // --- Emergency Exit & Puzzle Unlock ---
@@ -797,7 +745,7 @@ class StudyViewModel(
                 puzzleAttempts = puzzleState.attemptsUsed.toLong() + 3L,
                 tabLeaveCount = session.tabLeaveCount
             )
-            trainLogisticRegressionStep(session, completed = false)
+            repository.incrementStreakIfCompleted(completed = false)
             _focusState.value = FocusLockUiState()
             _bannerMessage.value = "Focus Lock unlocked and exit logged."
         }
@@ -806,40 +754,6 @@ class StudyViewModel(
     fun dismissEmergencyPuzzle() {
         puzzleTimerJob?.cancel()
         _focusState.update { it.copy(puzzleState = EmergencyPuzzleUiState()) }
-    }
-
-    private suspend fun trainLogisticRegressionStep(session: StudySession, completed: Boolean) {
-        val summary = dashboardSummary.value ?: return
-        val profile = summary.profile ?: return
-        val finished = summary.sessions.filter { it.status != SessionStatus.ACTIVE.wireValue }
-        val avgLeaves = if (finished.isNotEmpty()) finished.map { it.tabLeaveCount.toDouble() }.average() else 0.0
-        val exitRate = if (finished.isNotEmpty()) {
-            finished.count { it.status == SessionStatus.EXITED_EARLY.wireValue }.toDouble() / finished.size
-        } else 0.0
-        val cal = Calendar.getInstance().apply { timeInMillis = session.startAtMs }
-        val topicNotesLen = summary.topics.firstOrNull { it.id == session.topicId }?.notesText?.length ?: 100
-
-        val features = FocusFeatures(
-            durationMin = session.durationMin.toInt(),
-            hourOfDay = cal.get(Calendar.HOUR_OF_DAY),
-            avgLeavesPerSession = avgLeaves,
-            historicalEarlyExitRate = exitRate,
-            streakDays = profile.streakDays.toInt(),
-            notesLength = topicNotesLen
-        )
-        val (newW, newB) = FocusLogisticRegression.trainOnlineStep(
-            weights = profile.mlWeights,
-            bias = profile.mlBias,
-            features = features,
-            completed = completed
-        )
-        val newStreak = if (completed) profile.streakDays + 1L else profile.streakDays
-        repository.updateMlWeightsAndStreak(
-            newWeights = newW,
-            newBias = newB,
-            newSamplesSeen = profile.mlSamplesSeen + 1L,
-            newStreakDays = newStreak
-        )
     }
 
     // --- High Thinking Mode Analytics Diagnostic ---
@@ -854,10 +768,6 @@ class StudyViewModel(
                     - Total sessions logged: ${summary.sessions.size}
                     - Completed sessions: ${summary.sessions.count { it.status == SessionStatus.COMPLETED.wireValue }}
                     - Emergency early exits: ${summary.sessions.count { it.status == SessionStatus.EXITED_EARLY.wireValue }}
-                    - Logistic Regression P(complete): ${(summary.prediction.completionProbability * 100).toInt()}%
-                    - Optimal predicted duration: ${summary.prediction.recommendedDurationMin} min
-                    - Top positive driver: ${summary.prediction.topPositiveDriver}
-                    - Top distraction risk: ${summary.prediction.topRiskDriver}
                     - Topics completed: ${summary.completedTopicsCount}/${summary.topics.size}
                 """.trimIndent()
                 val result = aiRepository.generateDeepStudyDiagnostic(prompt)
@@ -1049,7 +959,6 @@ class StudyViewModel(
         val summary = dashboardSummary.value
         return repository.exportAllUserDataJson(
             profile = summary?.profile,
-            subjects = summary?.subjects.orEmpty(),
             topics = summary?.topics.orEmpty(),
             slots = summary?.slots.orEmpty(),
             sessions = summary?.sessions.orEmpty(),

@@ -26,18 +26,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -60,10 +54,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.example.ml.FocusPrediction
-import com.example.ui.theme.AmberWarning
-import com.example.ui.theme.CrimsonDanger
-import com.example.ui.theme.TealAccent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -204,13 +194,13 @@ fun LegalInfoDialog(
                             style = MaterialTheme.typography.bodyMedium
                         )
                         Text(
-                            "AI & User Content: You own the subjects, topics, and notes you upload. AI topic extraction and study puzzles are generated solely from your submitted text.",
+                            "AI & User Content: You own the topics and notes you upload. AI topic extraction and study puzzles are generated solely from your submitted text.",
                             style = MaterialTheme.typography.bodyMedium
                         )
                     }
                     LegalSheetKind.PRIVACY -> {
                         Text(
-                            "Offline Device-Local Mode: Your profile (name, phone, Gmail, country, and optional DP) along with your subjects, topics, planner slots, session history, and on-device Logistic Regression weights are stored locally on this device.",
+                            "Offline Device-Local Mode: Your profile (name, phone, Gmail, country, and optional DP) along with your topics, planner slots, session history, and chat history are stored locally on this device.",
                             style = MaterialTheme.typography.bodyMedium
                         )
                         Text(
@@ -313,124 +303,6 @@ fun ProgressRing(
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-        }
-    }
-}
-
-@Composable
-fun FocusPredictionCard(
-    prediction: FocusPrediction,
-    onApplyRecommendedDuration: ((Int) -> Unit)? = null,
-    modifier: Modifier = Modifier
-) {
-    val pct = (prediction.completionProbability * 100).toInt().coerceIn(1, 99)
-    val badgeColor = when {
-        pct >= 75 -> TealAccent
-        pct >= 55 -> AmberWarning
-        else -> CrimsonDanger
-    }
-
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(CircleShape)
-                            .background(badgeColor.copy(alpha = 0.14f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Psychology,
-                            contentDescription = "ML Focus Predictor",
-                            tint = badgeColor,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                    Spacer(Modifier.width(10.dp))
-                    Column {
-                        Text(
-                            text = "ML Focus Predictor",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "On-device Logistic Regression · ${prediction.samplesTrained} session(s) trained",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-                Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = badgeColor.copy(alpha = 0.14f)
-                ) {
-                    Text(
-                        text = "$pct%",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = badgeColor,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                    )
-                }
-            }
-
-            LinearProgressIndicator(
-                progress = { prediction.completionProbability.toFloat().coerceIn(0.02f, 1f) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(8.dp)
-                    .clip(RoundedCornerShape(4.dp)),
-                color = badgeColor,
-                trackColor = MaterialTheme.colorScheme.surfaceVariant
-            )
-
-            Text(
-                text = "${prediction.riskLabel} — Top boost: ${prediction.topPositiveDriver} · Watch: ${prediction.topRiskDriver}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Filled.AutoAwesome,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = "Optimal block right now: ${prediction.recommendedDurationMin} min",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-                if (onApplyRecommendedDuration != null) {
-                    TextButton(
-                        onClick = { onApplyRecommendedDuration(prediction.recommendedDurationMin) },
-                        modifier = Modifier.testTag("apply_ml_duration_button")
-                    ) {
-                        Text("Use ${prediction.recommendedDurationMin}m")
-                    }
-                }
-            }
         }
     }
 }

@@ -3,13 +3,10 @@ package com.example.ui.screens
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,10 +17,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -31,7 +26,9 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.LockClock
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -39,7 +36,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -60,57 +56,41 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.model.Subject
 import com.example.model.Topic
 import com.example.model.TopicStatus
 import com.example.ui.components.BrandedFooter
-import com.example.ui.components.parseHexColor
-import com.example.ui.theme.SubjectPaletteHex
 import com.example.ui.theme.TealAccent
 import com.example.viewmodel.ExtractionUiState
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SubjectsScreen(
-    subjects: List<Subject>,
+fun TopicsScreen(
     topics: List<Topic>,
     extractionState: ExtractionUiState,
-    onAddSubject: (String, String) -> Unit,
-    onDeleteSubject: (String) -> Unit,
-    onAddTopic: (Subject, String, String, Int) -> Unit,
+    onAddTopic: (String, String, Int) -> Unit,
     onUpdateTopicStatus: (String, TopicStatus) -> Unit,
     onDeleteTopic: (String) -> Unit,
-    onPickFileForExtraction: (android.net.Uri, String) -> Unit,
-    onExtractPastedText: (String, String) -> Unit,
+    onPickFileForExtraction: (android.net.Uri) -> Unit,
+    onExtractPastedText: (String) -> Unit,
     onToggleDraftSelected: (Int) -> Unit,
     onUpdateDraftTitle: (Int, String) -> Unit,
-    onSaveExtractedDrafts: (Subject) -> Unit,
+    onSaveExtractedDrafts: () -> Unit,
     onClearExtraction: () -> Unit,
     onStartTopicSession: (Topic) -> Unit,
+    onOpenTimerTab: () -> Unit,
     onOpenHelpline: () -> Unit
 ) {
-    val context = LocalContext.current
-    var selectedSubjectId by remember(subjects) {
-        mutableStateOf(subjects.firstOrNull()?.id)
-    }
-    val activeSubject = subjects.firstOrNull { it.id == selectedSubjectId } ?: subjects.firstOrNull()
-    val visibleTopics = if (activeSubject == null) topics else topics.filter { it.subjectId == activeSubject.id }
-
-    var showNewSubjectDialog by remember { mutableStateOf(false) }
     var showAddTopicDialog by remember { mutableStateOf(false) }
 
     val filePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
-        val subj = activeSubject ?: return@rememberLauncherForActivityResult
         if (uri != null) {
-            onPickFileForExtraction(uri, subj.name)
+            onPickFileForExtraction(uri)
         }
     }
 
@@ -124,138 +104,124 @@ fun SubjectsScreen(
         ) {
             item {
                 Spacer(Modifier.height(6.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Subjects & Topics",
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    OutlinedButton(
-                        onClick = { showNewSubjectDialog = true },
-                        modifier = Modifier.testTag("add_subject_button")
-                    ) {
-                        Icon(Icons.Filled.Add, contentDescription = null)
-                        Spacer(Modifier.width(4.dp))
-                        Text("Subject")
-                    }
-                }
+                Text(
+                    text = "Study Topics",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold
+                )
             }
 
-            // Subjects Row
+            // Timer Status Banner (Disabled until topics exist, Enabled as soon as a topic is added)
             item {
-                if (subjects.isEmpty()) {
+                if (topics.isEmpty()) {
                     Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
+                        ),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(20.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        Row(
+                            modifier = Modifier.padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Image(
-                                painter = painterResource(id = R.drawable.img_empty_subjects_1797173542341),
-                                contentDescription = "Books and study notes illustration",
-                                modifier = Modifier
-                                    .size(140.dp)
-                                    .clip(RoundedCornerShape(20.dp)),
-                                contentScale = ContentScale.Crop
+                            Icon(
+                                imageVector = Icons.Filled.LockClock,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            Text(
-                                "Create your first subject",
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                "Group topics by course or exam, then type, paste, or upload TXT/PDF/DOCX files.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Button(
-                                onClick = { showNewSubjectDialog = true },
-                                modifier = Modifier.testTag("empty_create_subject_button")
-                            ) {
-                                Text("Create Subject")
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Timer Locked",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = "Add at least one topic below to enable and show the Focus Timer.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
                         }
                     }
                 } else {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(subjects, key = { it.id }) { subject ->
-                            val selected = activeSubject?.id == subject.id
-                            val dotColor = parseHexColor(subject.colorHex)
-                            FilterChip(
-                                selected = selected,
-                                onClick = { selectedSubjectId = subject.id },
-                                label = { Text(subject.name) },
-                                leadingIcon = {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(10.dp)
-                                            .clip(CircleShape)
-                                            .background(dotColor)
-                                    )
-                                },
-                                trailingIcon = if (selected) {
-                                    {
-                                        Icon(
-                                            imageVector = Icons.Filled.Delete,
-                                            contentDescription = "Delete subject ${subject.name}",
-                                            modifier = Modifier
-                                                .size(16.dp)
-                                                .clickable { onDeleteSubject(subject.id) }
-                                        )
-                                    }
-                                } else null
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Timer,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer
                             )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Focus Timer Enabled",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                                Text(
+                                    text = "${topics.size} topic(s) ready. Start a timer to lock in.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            }
+                            Button(
+                                onClick = onOpenTimerTab,
+                                modifier = Modifier.testTag("topics_start_timer_button")
+                            ) {
+                                Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("Timer")
+                            }
                         }
                     }
                 }
             }
 
-            // Action Buttons for Active Subject
-            if (activeSubject != null) {
-                item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+            // Action Buttons (Add / Upload)
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Button(
+                        onClick = { showAddTopicDialog = true },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .testTag("add_topic_button")
                     ) {
-                        Button(
-                            onClick = { showAddTopicDialog = true },
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(48.dp)
-                                .testTag("add_topic_button")
-                        ) {
-                            Icon(Icons.Filled.Add, contentDescription = null)
-                            Spacer(Modifier.width(6.dp))
-                            Text("Add / Paste Topic")
-                        }
-                        OutlinedButton(
-                            onClick = {
-                                filePickerLauncher.launch(
-                                    arrayOf(
-                                        "text/plain",
-                                        "application/pdf",
-                                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                                    )
+                        Icon(Icons.Filled.Add, contentDescription = null)
+                        Spacer(Modifier.width(6.dp))
+                        Text("Add / Paste Topic")
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            filePickerLauncher.launch(
+                                arrayOf(
+                                    "text/plain",
+                                    "application/pdf",
+                                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                                 )
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(48.dp)
-                                .testTag("upload_notes_button")
-                        ) {
-                            Icon(Icons.Filled.UploadFile, contentDescription = null)
-                            Spacer(Modifier.width(6.dp))
-                            Text("Upload TXT/PDF/DOCX")
-                        }
+                            )
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .testTag("upload_notes_button")
+                    ) {
+                        Icon(Icons.Filled.UploadFile, contentDescription = null)
+                        Spacer(Modifier.width(6.dp))
+                        Text("Upload TXT/PDF/DOCX")
                     }
                 }
             }
@@ -284,7 +250,7 @@ fun SubjectsScreen(
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                                     Spacer(Modifier.width(10.dp))
-                                    Text("Extracting study topics with Gemini AI...")
+                                    Text("Extracting study topics with AI...")
                                 }
                             } else if (extractionState.error != null) {
                                 Text(extractionState.error, color = MaterialTheme.colorScheme.error)
@@ -319,8 +285,7 @@ fun SubjectsScreen(
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                     Button(
-                                        onClick = { activeSubject?.let(onSaveExtractedDrafts) },
-                                        enabled = activeSubject != null,
+                                        onClick = onSaveExtractedDrafts,
                                         modifier = Modifier.testTag("save_extracted_topics_button")
                                     ) {
                                         Text("Save Selected")
@@ -333,23 +298,49 @@ fun SubjectsScreen(
                 }
             }
 
-            // Topics List
-            if (activeSubject != null && visibleTopics.isEmpty()) {
+            // Topics List or Empty State
+            if (topics.isEmpty()) {
                 item {
                     Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(
-                            text = "No topics in ${activeSubject.name} yet. Tap \"Add / Paste Topic\" or upload a file (max 5 MB).",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(16.dp)
-                        )
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(20.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Image(
+                                painter = painterResource(id = R.drawable.img_empty_subjects_1797173542341),
+                                contentDescription = "Books and study notes illustration",
+                                modifier = Modifier
+                                    .size(140.dp)
+                                    .clip(RoundedCornerShape(20.dp)),
+                                contentScale = ContentScale.Crop
+                            )
+                            Text(
+                                "Add your first study topic",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                "Type a topic, paste your syllabus, or upload TXT/PDF/DOCX notes to unlock the Focus Timer.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Button(
+                                onClick = { showAddTopicDialog = true },
+                                modifier = Modifier.testTag("empty_add_topic_button")
+                            ) {
+                                Text("Add Topic")
+                            }
+                        }
                     }
                 }
             } else {
-                items(visibleTopics, key = { it.id }) { topic ->
+                items(topics, key = { it.id }) { topic ->
                     TopicCard(
                         topic = topic,
                         onCycleStatus = {
@@ -373,26 +364,15 @@ fun SubjectsScreen(
         }
     }
 
-    if (showNewSubjectDialog) {
-        NewSubjectDialog(
-            onDismiss = { showNewSubjectDialog = false },
-            onSave = { name, hex ->
-                onAddSubject(name, hex)
-                showNewSubjectDialog = false
-            }
-        )
-    }
-
-    if (showAddTopicDialog && activeSubject != null) {
+    if (showAddTopicDialog) {
         AddOrPasteTopicDialog(
-            subjectName = activeSubject.name,
             onDismiss = { showAddTopicDialog = false },
             onAddSingle = { title, notes, mins ->
-                onAddTopic(activeSubject, title, notes, mins)
+                onAddTopic(title, notes, mins)
                 showAddTopicDialog = false
             },
             onExtractPaste = { pasted ->
-                onExtractPastedText(pasted, activeSubject.name)
+                onExtractPastedText(pasted)
                 showAddTopicDialog = false
             }
         )
@@ -427,7 +407,7 @@ private fun TopicCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(topic.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(
-                        text = "${topic.subjectName} · Est. ${topic.estMinutes} min" +
+                        text = "Est. ${topic.estMinutes} min" +
                             (topic.sourceFileName?.let { " · $it" } ?: ""),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -466,7 +446,7 @@ private fun TopicCard(
                 Button(onClick = onStartSession, modifier = Modifier.height(44.dp)) {
                     Icon(Icons.Filled.PlayArrow, contentDescription = null)
                     Spacer(Modifier.width(4.dp))
-                    Text("Study")
+                    Text("Start Timer")
                 }
             }
         }
@@ -474,57 +454,7 @@ private fun TopicCard(
 }
 
 @Composable
-private fun NewSubjectDialog(
-    onDismiss: () -> Unit,
-    onSave: (String, String) -> Unit
-) {
-    var name by remember { mutableStateOf("") }
-    var selectedHex by remember { mutableStateOf(SubjectPaletteHex.first()) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("New Subject") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text("Subject Name (e.g., Organic Chemistry)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth().testTag("subject_name_input")
-                )
-                Text("Color Tag", style = MaterialTheme.typography.labelLarge)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SubjectPaletteHex.forEach { hex ->
-                        val c = parseHexColor(hex)
-                        val isSel = selectedHex == hex
-                        Box(
-                            modifier = Modifier
-                                .size(if (isSel) 34.dp else 28.dp)
-                                .clip(CircleShape)
-                                .background(c)
-                                .clickable { selectedHex = hex }
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = { onSave(name, selectedHex) },
-                enabled = name.trim().isNotEmpty(),
-                modifier = Modifier.testTag("save_subject_button")
-            ) { Text("Create") }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
-        }
-    )
-}
-
-@Composable
 private fun AddOrPasteTopicDialog(
-    subjectName: String,
     onDismiss: () -> Unit,
     onAddSingle: (String, String, Int) -> Unit,
     onExtractPaste: (String) -> Unit
@@ -537,7 +467,7 @@ private fun AddOrPasteTopicDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add to $subjectName") },
+        title = { Text("Add Study Topic") },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),

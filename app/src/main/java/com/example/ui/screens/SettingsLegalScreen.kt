@@ -454,7 +454,7 @@ fun SettingsLegalScreen(
             title = { Text("Reset Profile & Delete Local Data?") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("This permanently clears your profile, DP, subjects, topics, planner slots, session history, ML weights, and chat history from this device. Enter your registered Gmail or Phone Number to confirm.")
+                    Text("This permanently clears your profile, DP, topics, planner slots, session history, and chat history from this device. Enter your registered Gmail or Phone Number to confirm.")
                     OutlinedTextField(
                         value = deleteCredentialInput,
                         onValueChange = {

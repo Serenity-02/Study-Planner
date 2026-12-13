@@ -61,10 +61,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -74,7 +78,6 @@ import com.example.ui.components.BrandedFooter
 import com.example.ui.theme.AmberWarning
 import com.example.ui.theme.CrimsonDanger
 import com.example.ui.theme.FocusLockCard
-import com.example.ui.theme.FocusLockVoid
 import com.example.ui.theme.TealBright
 import com.example.ui.theme.TimerDisplayStyle
 import com.example.viewmodel.FocusLockUiState
@@ -110,9 +113,10 @@ fun FocusSessionScreen(
     onReportPuzzleQuestion: () -> Unit,
     onDismissEmergencyPuzzle: () -> Unit,
     onOpenHelpline: () -> Unit,
-    onGoToSubjects: () -> Unit
+    onGoToTopics: () -> Unit
 ) {
     val context = LocalContext.current
+    val view = LocalView.current
     val activity = remember(context) { context.findActivity() }
     val activeSession = focusState.activeSession
 
@@ -130,7 +134,7 @@ fun FocusSessionScreen(
                 } catch (_: Exception) {
                 }
             },
-            onGoToSubjects = onGoToSubjects,
+            onGoToTopics = onGoToTopics,
             onOpenHelpline = onOpenHelpline
         )
         return
@@ -141,12 +145,21 @@ fun FocusSessionScreen(
         onEnsureTimerRunning()
     }
 
-    // Keep screen awake during Focus Lock
+    // Enter Full-Screen Blackout + Keep Screen Awake + Auto-Request Screen Pinning
     DisposableEffect(activeSession.id) {
         val window = activity?.window
         window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        val insetsController = window?.let { WindowCompat.getInsetsController(it, view) }
+        insetsController?.systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        insetsController?.hide(WindowInsetsCompat.Type.systemBars())
+        try {
+            activity?.startLockTask()
+        } catch (_: Exception) {
+        }
         onDispose {
             window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            insetsController?.show(WindowInsetsCompat.Type.systemBars())
             try {
                 activity?.stopLockTask()
             } catch (_: Exception) {
@@ -176,7 +189,7 @@ fun FocusSessionScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(FocusLockVoid)
+            .background(Color.Black)
             .padding(horizontal = 20.dp, vertical = 18.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -198,7 +211,7 @@ fun FocusSessionScreen(
                 ) {
                     Icon(Icons.Filled.Lock, contentDescription = null, tint = TealBright, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("FOCUS LOCK ACTIVE", color = TealBright, style = MaterialTheme.typography.labelLarge)
+                    Text("SCREEN-OFF LOCKOUT ACTIVE", color = TealBright, style = MaterialTheme.typography.labelLarge)
                 }
             }
 
@@ -210,9 +223,10 @@ fun FocusSessionScreen(
                 textAlign = TextAlign.Center
             )
             Text(
-                text = activeSession.subjectName,
-                style = MaterialTheme.typography.bodyLarge,
-                color = Color(0xFFA9B0CC)
+                text = "Phone is locked to this study session until the timer finishes.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color(0xFF9EA5BF),
+                textAlign = TextAlign.Center
             )
 
             Text(
@@ -236,7 +250,7 @@ fun FocusSessionScreen(
 
             if (backNotice) {
                 Text(
-                    text = "Back button is locked during Focus Lock. Use Emergency Exit below if you must leave early.",
+                    text = "Back button and navigation are locked. Use Emergency Exit below if you must leave early.",
                     color = AmberWarning,
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center
@@ -361,7 +375,7 @@ private fun StartSessionSetupContent(
     preselectedTopicId: String?,
     onStartSession: (Topic, Int, String) -> Unit,
     onPinAppRequested: () -> Unit,
-    onGoToSubjects: () -> Unit,
+    onGoToTopics: () -> Unit,
     onOpenHelpline: () -> Unit
 ) {
     var selectedTopicIdx by remember(topics, preselectedTopicId) {
@@ -382,7 +396,7 @@ private fun StartSessionSetupContent(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Text(
-                text = "Start Focus Lock",
+                text = "Focus Timer & Lockout",
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -392,13 +406,33 @@ private fun StartSessionSetupContent(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("No topics yet", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text("Timer Locked — Add a Topic First", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         Text(
-                            "Create a subject and topic first so Focus Lock knows what to test if you exit early.",
+                            "The Focus Timer is disabled until you add at least one study topic. Add a topic first so Focus Lock knows what to test if you exit early.",
                             style = MaterialTheme.typography.bodyMedium
                         )
-                        Button(onClick = onGoToSubjects) { Text("Go to Subjects") }
+                        Button(
+                            onClick = {},
+                            enabled = false,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("disabled_start_timer_button")
+                        ) {
+                            Icon(Icons.Filled.Lock, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Start Timer (Add a Topic First)")
+                        }
+                        OutlinedButton(
+                            onClick = onGoToTopics,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("go_to_topics_button")
+                        ) {
+                            Text("Go to Topics")
+                        }
                     }
                 }
             } else {
@@ -486,7 +520,7 @@ private fun StartSessionSetupContent(
                 ) {
                     Icon(Icons.Filled.PlayArrow, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
-                    Text("Enter Focus Lock ($durationMin min)", style = MaterialTheme.typography.titleMedium)
+                    Text("Start Timer & Lock Screen ($durationMin min)", style = MaterialTheme.typography.titleMedium)
                 }
             }
 

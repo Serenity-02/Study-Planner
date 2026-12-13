@@ -24,26 +24,25 @@ STUDY PLANNER is an offline-first Android study planning and Focus Lock applicat
 
 ### 3. Home Dashboard
 - View your profile avatar, name, country, study streak, weekly study minutes, completed topics, and today's planned slots.
-- Check your on-device ML **Focus Completion Prediction** and recommended duration, or launch a study session directly.
+- When you have at least one topic, open the **Focus Timer** directly from Home.
 
-### 4. Subjects & Topics
-- Add subjects with custom color tags and create study topics with notes and estimated durations.
-- Paste syllabus text or pick a document to automatically extract structured topic drafts using AI, then review and save selected topics.
+### 4. Topics (Unlocks the Timer)
+- Add study topics directly with notes and estimated durations, paste a syllabus list, or upload a TXT/PDF/DOCX file to extract topics with AI.
+- The **Focus Timer** stays locked until at least one topic is added; as soon as a topic exists, the **Focus Timer Enabled** card and **Start Timer** buttons unlock immediately.
 
 ### 5. Day & Hour Planner
 - Schedule study slots by date and time window (`startMinute` to `endMinute`) linked to any topic.
 - Enable reminders to receive notifications when a scheduled study block begins, or start Focus Lock directly from a slot.
 
-### 6. Focus Lock & Emergency Exit Puzzles
-- Start a timed **Focus Lock** session (`5–240` minutes) for any topic.
-- Keeps your screen awake during study, supports Android **Screen Pinning** (`startLockTask`), records quick study notes, and tracks app-leave events.
+### 6. Focus Timer & Screen-Off Lockout
+- Once at least one topic exists, pick your topic and duration (`5–240` minutes) and tap **Start Timer & Lock Screen**.
+- Immediately switches to a pitch-black **Screen-Off Lockout** display, hides system navigation/status bars, blocks Back navigation, tracks app-leave events, and automatically requests Android **Screen Pinning** (`startLockTask`) so the phone stays locked on the study timer.
 - Plays a completion alarm when time finishes so you can log what you covered and mark the topic complete.
-- **Emergency Exit**: Leaving a session early requires solving puzzle questions generated from your covered material (with offline fallback questions if disconnected).
+- **Emergency Exit**: Leaving a session early requires solving 3 puzzle questions generated from your covered material (with offline fallback questions if disconnected).
 
-### 7. History, Analytics & On-Device ML
-- Review past completed and early-exited sessions, focus streaks, and distraction counts.
-- Uses an on-device **Logistic Regression** model (`FocusLogisticRegression`) updated via online SGD after sessions to estimate completion probability and recommend session lengths.
-- Run a **Deep Study Diagnostic** for an AI coaching breakdown based on your real metrics.
+### 7. History & Analytics
+- Review past completed and early-exited sessions, focus streaks, 7-day study minutes, and app-leave counts.
+- Run a **Deep Study Coaching** diagnostic for an AI coaching breakdown based on your real session logs.
 
 ### 8. AI Helpline & Study Chatbot
 Available from the floating helpline button once your profile is active, offering four modes:
@@ -66,7 +65,6 @@ Available from the floating helpline button once your profile is active, offerin
 - **Architecture**: MVVM (`StudyViewModel`) + Repository (`StudyRepository`)
 - **Local Storage**: Room (`StudyDatabase`, `StudyDao`) with SQLite persistence (`study_planner_local.db`)
 - **AI & Security**: Firebase AI Logic (`Firebase.ai`) + Firebase App Check
-- **On-Device ML**: Custom `FocusLogisticRegression` trained incrementally on device
 - **Media**: Android Photo Picker (`ActivityResultContracts.PickVisualMedia`) saving scaled local avatars (`ProfilePhotoHelper`)
 
 ---

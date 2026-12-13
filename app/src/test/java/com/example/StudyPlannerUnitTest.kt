@@ -3,8 +3,6 @@ package com.example
 import com.example.data.isValidProfileEmail
 import com.example.data.isValidProfilePhone
 import com.example.data.matchesAuthorisedUser
-import com.example.ml.FocusFeatures
-import com.example.ml.FocusLogisticRegression
 import com.example.model.UserProfile
 import com.example.viewmodel.formatCountdown
 import com.example.viewmodel.formatMinutes
@@ -14,65 +12,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class StudyPlannerUnitTest {
-
-    @Test
-    fun logisticRegression_predictsHigherForFocusedProfileThanDistractedProfile() {
-        val focused = FocusFeatures(
-            durationMin = 25,
-            hourOfDay = 10,
-            avgLeavesPerSession = 0.0,
-            historicalEarlyExitRate = 0.0,
-            streakDays = 5,
-            notesLength = 350
-        )
-        val distracted = FocusFeatures(
-            durationMin = 120,
-            hourOfDay = 2,
-            avgLeavesPerSession = 6.0,
-            historicalEarlyExitRate = 0.75,
-            streakDays = 0,
-            notesLength = 0
-        )
-
-        val pFocused = FocusLogisticRegression.predictProbability(
-            FocusLogisticRegression.DEFAULT_WEIGHTS,
-            FocusLogisticRegression.DEFAULT_BIAS,
-            focused
-        )
-        val pDistracted = FocusLogisticRegression.predictProbability(
-            FocusLogisticRegression.DEFAULT_WEIGHTS,
-            FocusLogisticRegression.DEFAULT_BIAS,
-            distracted
-        )
-
-        assertTrue("Focused probability should be > 0.70, was $pFocused", pFocused > 0.70)
-        assertTrue("Distracted probability should be < focused ($pDistracted < $pFocused)", pDistracted < pFocused)
-    }
-
-    @Test
-    fun logisticRegression_onlineSgdIncreasesProbabilityAfterCompletedSession() {
-        val features = FocusFeatures(
-            durationMin = 45,
-            hourOfDay = 14,
-            avgLeavesPerSession = 1.0,
-            historicalEarlyExitRate = 0.2,
-            streakDays = 2,
-            notesLength = 200
-        )
-        val before = FocusLogisticRegression.predictProbability(
-            FocusLogisticRegression.DEFAULT_WEIGHTS,
-            FocusLogisticRegression.DEFAULT_BIAS,
-            features
-        )
-        val (newW, newB) = FocusLogisticRegression.trainOnlineStep(
-            FocusLogisticRegression.DEFAULT_WEIGHTS,
-            FocusLogisticRegression.DEFAULT_BIAS,
-            features,
-            completed = true
-        )
-        val after = FocusLogisticRegression.predictProbability(newW, newB, features)
-        assertTrue("Expected P(complete) to increase after positive SGD update", after > before)
-    }
 
     @Test
     fun timeFormatters_formatCorrectly() {

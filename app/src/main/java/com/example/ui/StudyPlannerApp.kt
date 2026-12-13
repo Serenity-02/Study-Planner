@@ -59,7 +59,7 @@ import com.example.ui.screens.HistoryAnalyticsScreen
 import com.example.ui.screens.MakeProfileScreen
 import com.example.ui.screens.PlannerScreen
 import com.example.ui.screens.SettingsLegalScreen
-import com.example.ui.screens.SubjectsScreen
+import com.example.ui.screens.TopicsScreen
 import com.example.ui.theme.StudyPlannerTheme
 import com.example.viewmodel.DataState
 import com.example.viewmodel.StudyViewModel
@@ -67,9 +67,9 @@ import kotlinx.coroutines.flow.map
 
 enum class AppTab(val route: String, val label: String, val icon: ImageVector) {
     DASHBOARD("dashboard", "Home", Icons.Filled.Home),
-    SUBJECTS("subjects", "Subjects", Icons.Filled.Book),
+    TOPICS("topics", "Topics", Icons.Filled.Book),
     PLANNER("planner", "Planner", Icons.Filled.CalendarMonth),
-    FOCUS("focus", "Focus", Icons.Filled.Lock),
+    FOCUS("focus", "Timer", Icons.Filled.Lock),
     ANALYTICS("analytics", "History", Icons.Filled.Analytics),
     SETTINGS("settings", "Settings", Icons.Filled.Settings)
 }
@@ -140,7 +140,6 @@ private fun MainStudyPlannerShell(repository: StudyRepository) {
 
     val summary by vm.dashboardSummary.collectAsStateWithLifecycle()
     val profileState by vm.profileState.collectAsStateWithLifecycle()
-    val subjectsState by vm.subjectsState.collectAsStateWithLifecycle()
     val topicsState by vm.topicsState.collectAsStateWithLifecycle()
     val slotsState by vm.slotsState.collectAsStateWithLifecycle()
     val coveredState by vm.coveredItemsState.collectAsStateWithLifecycle()
@@ -152,7 +151,6 @@ private fun MainStudyPlannerShell(repository: StudyRepository) {
     val bannerMessage by vm.bannerMessage.collectAsStateWithLifecycle()
 
     val profile = (profileState as? DataState.Ready)?.data
-    val subjects = (subjectsState as? DataState.Ready)?.data.orEmpty()
     val topics = (topicsState as? DataState.Ready)?.data.orEmpty()
     val slots = (slotsState as? DataState.Ready)?.data.orEmpty()
     val covered = (coveredState as? DataState.Ready)?.data.orEmpty()
@@ -268,26 +266,23 @@ private fun MainStudyPlannerShell(repository: StudyRepository) {
                                     navigateToTab(AppTab.FOCUS)
                                 },
                                 onGoToPlanner = { navigateToTab(AppTab.PLANNER) },
-                                onGoToSubjects = { navigateToTab(AppTab.SUBJECTS) },
+                                onGoToTopics = { navigateToTab(AppTab.TOPICS) },
                                 onOpenHelpline = { showChatSheet = true }
                             )
                         }
 
-                        composable(AppTab.SUBJECTS.route) {
-                            SubjectsScreen(
-                                subjects = subjects,
+                        composable(AppTab.TOPICS.route) {
+                            TopicsScreen(
                                 topics = topics,
                                 extractionState = extractionState,
-                                onAddSubject = vm::addSubject,
-                                onDeleteSubject = vm::deleteSubject,
                                 onAddTopic = vm::addTopic,
                                 onUpdateTopicStatus = vm::updateTopicStatus,
                                 onDeleteTopic = vm::deleteTopic,
-                                onPickFileForExtraction = { uri, subjName ->
-                                    vm.parseAndExtractTopicsFromUri(context, uri, subjName)
+                                onPickFileForExtraction = { uri ->
+                                    vm.parseAndExtractTopicsFromUri(context, uri)
                                 },
-                                onExtractPastedText = { txt, subjName ->
-                                    vm.extractTopicsFromRawText(txt, subjName)
+                                onExtractPastedText = { txt ->
+                                    vm.extractTopicsFromRawText(txt)
                                 },
                                 onToggleDraftSelected = vm::toggleDraftSelection,
                                 onUpdateDraftTitle = vm::updateDraftTitle,
@@ -299,13 +294,18 @@ private fun MainStudyPlannerShell(repository: StudyRepository) {
                                     preselectedDuration = topic.estMinutes.toInt().coerceIn(5, 240)
                                     navigateToTab(AppTab.FOCUS)
                                 },
+                                onOpenTimerTab = {
+                                    preselectedTopicId = topics.firstOrNull()?.id
+                                    preselectedSlotId = null
+                                    preselectedDuration = topics.firstOrNull()?.estMinutes?.toInt()?.coerceIn(5, 240)
+                                    navigateToTab(AppTab.FOCUS)
+                                },
                                 onOpenHelpline = { showChatSheet = true }
                             )
                         }
 
                         composable(AppTab.PLANNER.route) {
                             PlannerScreen(
-                                subjects = subjects,
                                 topics = topics,
                                 slots = slots,
                                 onAddSlot = vm::addPlannerSlot,
@@ -345,7 +345,7 @@ private fun MainStudyPlannerShell(repository: StudyRepository) {
                                 onReportPuzzleQuestion = vm::reportCurrentQuestion,
                                 onDismissEmergencyPuzzle = vm::dismissEmergencyPuzzle,
                                 onOpenHelpline = { showChatSheet = true },
-                                onGoToSubjects = { navigateToTab(AppTab.SUBJECTS) }
+                                onGoToTopics = { navigateToTab(AppTab.TOPICS) }
                             )
                         }
 
