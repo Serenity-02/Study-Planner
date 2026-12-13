@@ -1,0 +1,335 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Deny all unmatched reads and writes
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidColorHex(hex) {
+      return hex is string && hex.size() >= 4 && hex.size() <= 9 && hex.matches('^#[0-9a-fA-F]{6,8}$');
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.email is string && data.email.size() <= 120 &&
+             data.defaultDurationMin is int && data.defaultDurationMin >= 5 && data.defaultDurationMin <= 240 &&
+             data.alarmSoundEnabled is bool &&
+             data.darkModePreference is string && data.darkModePreference in ['system', 'light', 'dark'] &&
+             data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 10000 &&
+             data.mlWeights is list && data.mlWeights.size() == 6 &&
+             data.mlWeights[0] is number && data.mlWeights[1] is number && data.mlWeights[2] is number &&
+             data.mlWeights[3] is number && data.mlWeights[4] is number && data.mlWeights[5] is number &&
+             data.mlBias is number &&
+             data.mlSamplesSeen is int && data.mlSamplesSeen >= 0 && data.mlSamplesSeen <= 100000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSubject(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             isValidColorHex(data.colorHex) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTopic(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             isValidId(data.subjectId) &&
+             data.subjectName is string && data.subjectName.size() >= 1 && data.subjectName.size() <= 80 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+             data.notesText is string && data.notesText.size() <= 8000 &&
+             (!('sourceFileName' in data) || (data.sourceFileName is string && data.sourceFileName.size() <= 120)) &&
+             data.estMinutes is int && data.estMinutes >= 5 && data.estMinutes <= 600 &&
+             data.status is string && data.status in ['not_started', 'in_progress', 'completed'] &&
+             (!('completedAt' in data) || isValidTimestamp(data.completedAt)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPlannerSlot(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             isValidId(data.topicId) &&
+             data.topicTitle is string && data.topicTitle.size() >= 1 && data.topicTitle.size() <= 140 &&
+             isValidColorHex(data.subjectColorHex) &&
+             data.dateKey is string && data.dateKey.size() == 10 && data.dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+             data.startMinute is int && data.startMinute >= 0 && data.startMinute <= 1435 &&
+             data.endMinute is int && data.endMinute >= 5 && data.endMinute <= 1440 &&
+             data.endMinute > data.startMinute &&
+             data.reminderEnabled is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidStudySession(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             isValidId(data.topicId) &&
+             data.topicTitle is string && data.topicTitle.size() >= 1 && data.topicTitle.size() <= 140 &&
+             data.subjectName is string && data.subjectName.size() >= 1 && data.subjectName.size() <= 80 &&
+             (!('slotId' in data) || (data.slotId is string && data.slotId.size() <= 128)) &&
+             data.durationMin is int && data.durationMin >= 5 && data.durationMin <= 240 &&
+             data.startAtMs is int && data.startAtMs > 0 &&
+             data.endAtMs is int && data.endAtMs > data.startAtMs &&
+             (!('endedAtMs' in data) || (data.endedAtMs is int && data.endedAtMs >= 0)) &&
+             data.status is string && data.status in ['active', 'completed', 'exited_early'] &&
+             data.tabLeaveCount is int && data.tabLeaveCount >= 0 && data.tabLeaveCount <= 1000 &&
+             data.alarmStopped is bool &&
+             data.note is string && data.note.size() <= 1000 &&
+             (!('exitReason' in data) || (data.exitReason is string && data.exitReason.size() <= 500)) &&
+             (!('puzzleAttempts' in data) || (data.puzzleAttempts is int && data.puzzleAttempts >= 0 && data.puzzleAttempts <= 20)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCoveredItem(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             isValidId(data.sessionId) &&
+             isValidId(data.topicId) &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 300 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidChatMessage(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.role is string && data.role in ['user', 'model'] &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 8000 &&
+             data.modelUsed is string && data.modelUsed.size() >= 1 && data.modelUsed.size() <= 64 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'email', 'defaultDurationMin',
+                         'alarmSoundEnabled', 'darkModePreference', 'streakDays',
+                         'mlWeights', 'mlBias', 'mlSamplesSeen', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'email', 'defaultDurationMin',
+                         'alarmSoundEnabled', 'darkModePreference', 'streakDays',
+                         'mlWeights', 'mlBias', 'mlSamplesSeen', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'email', 'defaultDurationMin',
+                         'alarmSoundEnabled', 'darkModePreference', 'streakDays',
+                         'mlWeights', 'mlBias', 'mlSamplesSeen', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /subjects/{subjectId} {
+        allow get: if isOwner(userId) && isValidId(subjectId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(subjectId) &&
+                         incoming().keys().hasAll(['userId', 'name', 'colorHex', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'colorHex', 'createdAt', 'updatedAt']) &&
+                         isValidSubject(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(subjectId) &&
+                         isValidSubject(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'colorHex', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(subjectId);
+      }
+
+      match /topics/{topicId} {
+        allow get: if isOwner(userId) && isValidId(topicId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(topicId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'subjectId', 'subjectName', 'title',
+                           'notesText', 'estMinutes', 'status', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'subjectId', 'subjectName', 'title', 'notesText',
+                           'sourceFileName', 'estMinutes', 'status', 'completedAt', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTopic(incoming(), userId) &&
+                         exists(/databases/$(database)/documents/users/$(userId)/subjects/$(incoming().subjectId));
+
+        allow update: if isOwner(userId) &&
+                         isValidId(topicId) &&
+                         isValidTopic(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'subjectId', 'subjectName', 'title', 'notesText',
+                           'sourceFileName', 'estMinutes', 'status', 'completedAt', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(topicId);
+      }
+
+      match /plannerSlots/{slotId} {
+        allow get: if isOwner(userId) && isValidId(slotId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(slotId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'topicId', 'topicTitle', 'subjectColorHex',
+                           'dateKey', 'startMinute', 'endMinute', 'reminderEnabled',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'topicId', 'topicTitle', 'subjectColorHex',
+                           'dateKey', 'startMinute', 'endMinute', 'reminderEnabled',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidPlannerSlot(incoming(), userId) &&
+                         exists(/databases/$(database)/documents/users/$(userId)/topics/$(incoming().topicId));
+
+        allow update: if isOwner(userId) &&
+                         isValidId(slotId) &&
+                         isValidPlannerSlot(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'topicId', 'topicTitle', 'subjectColorHex',
+                           'dateKey', 'startMinute', 'endMinute', 'reminderEnabled', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(slotId);
+      }
+
+      match /studySessions/{sessionId} {
+        allow get: if isOwner(userId) && isValidId(sessionId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(sessionId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'topicId', 'topicTitle', 'subjectName',
+                           'durationMin', 'startAtMs', 'endAtMs', 'status',
+                           'tabLeaveCount', 'alarmStopped', 'note', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'topicId', 'topicTitle', 'subjectName', 'slotId',
+                           'durationMin', 'startAtMs', 'endAtMs', 'endedAtMs', 'status',
+                           'tabLeaveCount', 'alarmStopped', 'note', 'exitReason', 'puzzleAttempts',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidStudySession(incoming(), userId) &&
+                         incoming().status == 'active' &&
+                         exists(/databases/$(database)/documents/users/$(userId)/topics/$(incoming().topicId));
+
+        allow update: if isOwner(userId) &&
+                         isValidId(sessionId) &&
+                         isValidStudySession(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().topicId == existing().topicId &&
+                         incoming().durationMin == existing().durationMin &&
+                         incoming().startAtMs == existing().startAtMs &&
+                         incoming().endAtMs == existing().endAtMs &&
+                         (
+                           // Action 1: Progress update while active
+                           (existing().status == 'active' &&
+                            incoming().status == 'active' &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['tabLeaveCount', 'note', 'puzzleAttempts', 'updatedAt'])) ||
+                           // Action 2: Finish session (complete or emergency exit)
+                           (existing().status == 'active' &&
+                            incoming().status in ['completed', 'exited_early'] &&
+                            incoming().diff(existing()).affectedKeys().hasOnly([
+                              'status', 'endedAtMs', 'alarmStopped', 'note', 'exitReason',
+                              'puzzleAttempts', 'tabLeaveCount', 'updatedAt'
+                            ])) ||
+                           // Action 3: Stop alarm after completion
+                           (existing().status == 'completed' &&
+                            incoming().status == 'completed' &&
+                            existing().alarmStopped == false &&
+                            incoming().alarmStopped == true &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['alarmStopped', 'updatedAt']))
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(sessionId);
+      }
+
+      match /coveredItems/{itemId} {
+        allow get: if isOwner(userId) && isValidId(itemId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(itemId) &&
+                         incoming().keys().hasAll(['userId', 'sessionId', 'topicId', 'text', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'sessionId', 'topicId', 'text', 'createdAt', 'updatedAt']) &&
+                         isValidCoveredItem(incoming(), userId) &&
+                         exists(/databases/$(database)/documents/users/$(userId)/studySessions/$(incoming().sessionId));
+
+        allow update: if isOwner(userId) &&
+                         isValidId(itemId) &&
+                         isValidCoveredItem(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().sessionId == existing().sessionId &&
+                         incoming().topicId == existing().topicId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['text', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(itemId);
+      }
+
+      match /chatMessages/{messageId} {
+        allow get: if isOwner(userId) && isValidId(messageId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(messageId) &&
+                         incoming().keys().hasAll(['userId', 'role', 'content', 'modelUsed', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'role', 'content', 'modelUsed', 'createdAt']) &&
+                         isValidChatMessage(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(messageId);
+      }
+    }
+  }
+}

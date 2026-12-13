@@ -1,0 +1,6 @@
+{
+  "name": "Study Planner",
+  "description": "Plan it. Lock in. Finish it. An intelligent Android study planner with Focus Lock, Emergency Exit knowledge puzzles, hourly scheduling, logistic regression focus prediction, and Gemini AI support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

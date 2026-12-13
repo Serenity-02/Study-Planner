@@ -1,0 +1,156 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile, preferences, study streak, and on-device Logistic Regression ML weights.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID matching owner." },
+        "displayName": { "type": "string", "description": "User display name (1..80 chars)." },
+        "email": { "type": "string", "description": "User email address (0..120 chars)." },
+        "defaultDurationMin": { "type": "integer", "description": "Default study session duration in minutes (5..240)." },
+        "alarmSoundEnabled": { "type": "boolean", "description": "Whether completion alarm sound plays." },
+        "darkModePreference": { "type": "string", "enum": ["system", "light", "dark"], "description": "Theme preference." },
+        "streakDays": { "type": "integer", "description": "Current daily study streak count." },
+        "mlWeights": { "type": "array", "description": "6-element numeric weight vector for Logistic Regression focus predictor." },
+        "mlBias": { "type": "number", "description": "Scalar bias term for Logistic Regression." },
+        "mlSamplesSeen": { "type": "integer", "description": "Number of real user session samples used to update ML weights." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": ["userId", "displayName", "email", "defaultDurationMin", "alarmSoundEnabled", "darkModePreference", "streakDays", "mlWeights", "mlBias", "mlSamplesSeen", "createdAt", "updatedAt"]
+    },
+    "Subject": {
+      "title": "Subject",
+      "description": "Study subject grouping topics with a display color.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner UID." },
+        "name": { "type": "string", "description": "Subject name (1..80 chars)." },
+        "colorHex": { "type": "string", "description": "Hex color code (#RRGGBB)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": ["userId", "name", "colorHex", "createdAt", "updatedAt"]
+    },
+    "Topic": {
+      "title": "Topic",
+      "description": "Study topic under a subject with notes, uploaded source filename, estimated duration, and completion status.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner UID." },
+        "subjectId": { "type": "string", "description": "Parent Subject document ID." },
+        "subjectName": { "type": "string", "description": "Denormalized subject name." },
+        "title": { "type": "string", "description": "Topic title (1..140 chars)." },
+        "notesText": { "type": "string", "description": "Study notes or extracted text (0..8000 chars)." },
+        "sourceFileName": { "type": "string", "description": "Optional uploaded filename." },
+        "estMinutes": { "type": "integer", "description": "Estimated study minutes (5..600)." },
+        "status": { "type": "string", "enum": ["not_started", "in_progress", "completed"], "description": "Topic progress status." },
+        "completedAt": { "type": "string", "format": "date-time", "description": "Optional completion server timestamp." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": ["userId", "subjectId", "subjectName", "title", "notesText", "estMinutes", "status", "createdAt", "updatedAt"]
+    },
+    "PlannerSlot": {
+      "title": "PlannerSlot",
+      "description": "Scheduled study block in the Day & Hour planner.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner UID." },
+        "topicId": { "type": "string", "description": "Linked Topic document ID." },
+        "topicTitle": { "type": "string", "description": "Denormalized topic title." },
+        "subjectColorHex": { "type": "string", "description": "Subject color hex." },
+        "dateKey": { "type": "string", "description": "ISO date YYYY-MM-DD." },
+        "startMinute": { "type": "integer", "description": "Minutes from midnight (0..1435)." },
+        "endMinute": { "type": "integer", "description": "End minutes from midnight (5..1440)." },
+        "reminderEnabled": { "type": "boolean", "description": "Whether 10-minute reminder is enabled." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["userId", "topicId", "topicTitle", "subjectColorHex", "dateKey", "startMinute", "endMinute", "reminderEnabled", "createdAt", "updatedAt"]
+    },
+    "StudySession": {
+      "title": "StudySession",
+      "description": "Active or finished Focus Lock study session with timestamp bounds, leave counter, and emergency exit metadata.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner UID." },
+        "topicId": { "type": "string", "description": "Linked Topic document ID." },
+        "topicTitle": { "type": "string", "description": "Topic title." },
+        "subjectName": { "type": "string", "description": "Subject name." },
+        "slotId": { "type": "string", "description": "Optional PlannerSlot ID." },
+        "durationMin": { "type": "integer", "description": "Planned duration in minutes (5..240)." },
+        "startAtMs": { "type": "integer", "description": "Epoch millis when timer started." },
+        "endAtMs": { "type": "integer", "description": "Epoch millis when timer ends." },
+        "endedAtMs": { "type": "integer", "description": "Optional actual finish epoch millis." },
+        "status": { "type": "string", "enum": ["active", "completed", "exited_early"], "description": "Session lifecycle status." },
+        "tabLeaveCount": { "type": "integer", "description": "Number of times user left app during Focus Lock." },
+        "alarmStopped": { "type": "boolean", "description": "Whether end alarm has been stopped." },
+        "note": { "type": "string", "description": "Pre-session or in-session covered note." },
+        "exitReason": { "type": "string", "description": "Optional emergency exit reason." },
+        "puzzleAttempts": { "type": "integer", "description": "Optional puzzle unlock attempt count." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["userId", "topicId", "topicTitle", "subjectName", "durationMin", "startAtMs", "endAtMs", "status", "tabLeaveCount", "alarmStopped", "note", "createdAt", "updatedAt"]
+    },
+    "CoveredItem": {
+      "title": "CoveredItem",
+      "description": "Subtopic or concept covered by the student during a session, used to generate Emergency Exit puzzles.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner UID." },
+        "sessionId": { "type": "string", "description": "Parent StudySession ID." },
+        "topicId": { "type": "string", "description": "Topic ID." },
+        "text": { "type": "string", "description": "Covered subtopic text (1..300 chars)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["userId", "sessionId", "topicId", "text", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Persisted helpline / study assistant chat message.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner UID." },
+        "role": { "type": "string", "enum": ["user", "model"], "description": "Message sender role." },
+        "content": { "type": "string", "description": "Message body (1..8000 chars)." },
+        "modelUsed": { "type": "string", "description": "Gemini model identifier used." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["userId", "role", "content", "modelUsed", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile, settings, and Logistic Regression model weights."
+    },
+    "/users/{userId}/subjects/{subjectId}": {
+      "schema": { "$ref": "#/entities/Subject" },
+      "description": "User's study subjects."
+    },
+    "/users/{userId}/topics/{topicId}": {
+      "schema": { "$ref": "#/entities/Topic" },
+      "description": "User's study topics."
+    },
+    "/users/{userId}/plannerSlots/{slotId}": {
+      "schema": { "$ref": "#/entities/PlannerSlot" },
+      "description": "User's scheduled Day & Hour planner slots."
+    },
+    "/users/{userId}/studySessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/StudySession" },
+      "description": "User's Focus Lock study sessions."
+    },
+    "/users/{userId}/coveredItems/{itemId}": {
+      "schema": { "$ref": "#/entities/CoveredItem" },
+      "description": "Subtopics covered during study sessions."
+    },
+    "/users/{userId}/chatMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Persisted helpline/study AI chat messages."
+    }
+  }
+}
