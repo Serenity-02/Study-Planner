@@ -25,6 +25,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.NotificationsOff
@@ -40,6 +41,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -113,7 +115,8 @@ fun FocusSessionScreen(
     onReportPuzzleQuestion: () -> Unit,
     onDismissEmergencyPuzzle: () -> Unit,
     onOpenHelpline: () -> Unit,
-    onGoToTopics: () -> Unit
+    onGoToTopics: () -> Unit,
+    onBack: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val view = LocalView.current
@@ -135,6 +138,7 @@ fun FocusSessionScreen(
                 }
             },
             onGoToTopics = onGoToTopics,
+            onBack = onBack,
             onOpenHelpline = onOpenHelpline
         )
         return
@@ -376,6 +380,7 @@ private fun StartSessionSetupContent(
     onStartSession: (Topic, Int, String) -> Unit,
     onPinAppRequested: () -> Unit,
     onGoToTopics: () -> Unit,
+    onBack: () -> Unit,
     onOpenHelpline: () -> Unit
 ) {
     var selectedTopicIdx by remember(topics, preselectedTopicId) {
@@ -395,11 +400,25 @@ private fun StartSessionSetupContent(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text(
-                text = "Focus Timer & Lockout",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier.testTag("focus_setup_back_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back"
+                    )
+                }
+                Text(
+                    text = "Focus Timer & Lockout",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold
+                )
+            }
 
             if (topics.isEmpty()) {
                 Card(

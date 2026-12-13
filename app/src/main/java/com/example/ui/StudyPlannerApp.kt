@@ -57,7 +57,6 @@ import com.example.ui.screens.DashboardScreen
 import com.example.ui.screens.FocusSessionScreen
 import com.example.ui.screens.HistoryAnalyticsScreen
 import com.example.ui.screens.MakeProfileScreen
-import com.example.ui.screens.PlannerScreen
 import com.example.ui.screens.SettingsLegalScreen
 import com.example.ui.screens.TopicsScreen
 import com.example.ui.theme.StudyPlannerTheme
@@ -65,11 +64,11 @@ import com.example.viewmodel.DataState
 import com.example.viewmodel.StudyViewModel
 import kotlinx.coroutines.flow.map
 
+const val ROUTE_FOCUS = "focus"
+
 enum class AppTab(val route: String, val label: String, val icon: ImageVector) {
     DASHBOARD("dashboard", "Home", Icons.Filled.Home),
     TOPICS("topics", "Topics", Icons.Filled.Book),
-    PLANNER("planner", "Planner", Icons.Filled.CalendarMonth),
-    FOCUS("focus", "Timer", Icons.Filled.Lock),
     ANALYTICS("analytics", "History", Icons.Filled.Analytics),
     SETTINGS("settings", "Settings", Icons.Filled.Settings)
 }
@@ -192,8 +191,10 @@ private fun MainStudyPlannerShell(repository: StudyRepository) {
 
     // Automatically route to Focus screen if an active Focus Lock session resumes
     LaunchedEffect(isFocusLockRunning) {
-        if (isFocusLockRunning && currentDest?.route != AppTab.FOCUS.route) {
-            navigateToTab(AppTab.FOCUS)
+        if (isFocusLockRunning && currentDest?.route != ROUTE_FOCUS) {
+            navController.navigate(ROUTE_FOCUS) {
+                launchSingleTop = true
+            }
         }
     }
 
@@ -263,9 +264,8 @@ private fun MainStudyPlannerShell(repository: StudyRepository) {
                                     preselectedTopicId = topicId
                                     preselectedSlotId = slotId
                                     preselectedDuration = dur
-                                    navigateToTab(AppTab.FOCUS)
+                                    navController.navigate(ROUTE_FOCUS) { launchSingleTop = true }
                                 },
-                                onGoToPlanner = { navigateToTab(AppTab.PLANNER) },
                                 onGoToTopics = { navigateToTab(AppTab.TOPICS) },
                                 onOpenHelpline = { showChatSheet = true }
                             )
@@ -292,35 +292,13 @@ private fun MainStudyPlannerShell(repository: StudyRepository) {
                                     preselectedTopicId = topic.id
                                     preselectedSlotId = null
                                     preselectedDuration = topic.estMinutes.toInt().coerceIn(5, 240)
-                                    navigateToTab(AppTab.FOCUS)
-                                },
-                                onOpenTimerTab = {
-                                    preselectedTopicId = topics.firstOrNull()?.id
-                                    preselectedSlotId = null
-                                    preselectedDuration = topics.firstOrNull()?.estMinutes?.toInt()?.coerceIn(5, 240)
-                                    navigateToTab(AppTab.FOCUS)
+                                    navController.navigate(ROUTE_FOCUS) { launchSingleTop = true }
                                 },
                                 onOpenHelpline = { showChatSheet = true }
                             )
                         }
 
-                        composable(AppTab.PLANNER.route) {
-                            PlannerScreen(
-                                topics = topics,
-                                slots = slots,
-                                onAddSlot = vm::addPlannerSlot,
-                                onDeleteSlot = vm::deletePlannerSlot,
-                                onStartSlot = { slot ->
-                                    preselectedTopicId = slot.topicId
-                                    preselectedSlotId = slot.id
-                                    preselectedDuration = (slot.endMinute - slot.startMinute).toInt().coerceIn(5, 240)
-                                    navigateToTab(AppTab.FOCUS)
-                                },
-                                onOpenHelpline = { showChatSheet = true }
-                            )
-                        }
-
-                        composable(AppTab.FOCUS.route) {
+                        composable(ROUTE_FOCUS) {
                             FocusSessionScreen(
                                 topics = topics,
                                 coveredItems = covered,
@@ -345,7 +323,8 @@ private fun MainStudyPlannerShell(repository: StudyRepository) {
                                 onReportPuzzleQuestion = vm::reportCurrentQuestion,
                                 onDismissEmergencyPuzzle = vm::dismissEmergencyPuzzle,
                                 onOpenHelpline = { showChatSheet = true },
-                                onGoToTopics = { navigateToTab(AppTab.TOPICS) }
+                                onGoToTopics = { navigateToTab(AppTab.TOPICS) },
+                                onBack = { navController.popBackStack() }
                             )
                         }
 

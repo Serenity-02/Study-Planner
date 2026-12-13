@@ -20,7 +20,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -52,7 +51,6 @@ import com.example.viewmodel.formatMinutes
 fun DashboardScreen(
     summary: DashboardSummary?,
     onStartNow: (topicId: String?, slotId: String?, durationMin: Int?) -> Unit,
-    onGoToPlanner: () -> Unit,
     onGoToTopics: () -> Unit,
     onOpenHelpline: () -> Unit
 ) {
@@ -194,7 +192,7 @@ fun DashboardScreen(
                                     Button(
                                         onClick = onGoToTopics,
                                         modifier = Modifier
-                                            .weight(1f)
+                                            .fillMaxWidth()
                                             .height(48.dp)
                                             .testTag("dashboard_add_topics_button")
                                     ) {
@@ -218,20 +216,17 @@ fun DashboardScreen(
                                     ) {
                                         Icon(Icons.Filled.PlayArrow, contentDescription = null)
                                         Spacer(Modifier.width(6.dp))
-                                        Text("Open Timer")
+                                        Text("Start Focus Session")
                                     }
-                                }
-                                OutlinedButton(
-                                    onClick = onGoToPlanner,
-                                    enabled = summary.topics.isNotEmpty(),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(48.dp)
-                                        .testTag("dashboard_open_planner_button")
-                                ) {
-                                    Icon(Icons.Filled.Schedule, contentDescription = null)
-                                    Spacer(Modifier.width(6.dp))
-                                    Text("Planner")
+                                    OutlinedButton(
+                                        onClick = onGoToTopics,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(48.dp)
+                                            .testTag("dashboard_view_topics_button")
+                                    ) {
+                                        Text("Topics")
+                                    }
                                 }
                             }
                         }
@@ -291,39 +286,14 @@ fun DashboardScreen(
                 }
             }
 
-            // Today's Scheduled Slots
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+            if (summary.todaySlots.isNotEmpty()) {
+                item {
                     Text(
-                        text = "Today's Plan (${summary.todayKey})",
+                        text = "Today's Scheduled Sessions (${summary.todayKey})",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
-                    OutlinedButton(onClick = onGoToPlanner) {
-                        Text("Edit Plan")
-                    }
                 }
-            }
-
-            if (summary.todaySlots.isEmpty()) {
-                item {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = "No study blocks scheduled for today yet. Tap Planner to schedule an hour slot.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(16.dp)
-                        )
-                    }
-                }
-            } else {
                 items(summary.todaySlots, key = { it.id }) { slot ->
                     TodaySlotRow(
                         slot = slot,

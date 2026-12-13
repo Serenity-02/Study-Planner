@@ -81,7 +81,6 @@ fun TopicsScreen(
     onSaveExtractedDrafts: () -> Unit,
     onClearExtraction: () -> Unit,
     onStartTopicSession: (Topic) -> Unit,
-    onOpenTimerTab: () -> Unit,
     onOpenHelpline: () -> Unit
 ) {
     var showAddTopicDialog by remember { mutableStateOf(false) }
@@ -169,18 +168,10 @@ fun TopicsScreen(
                                     color = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
                                 Text(
-                                    text = "${topics.size} topic(s) ready. Start a timer to lock in.",
+                                    text = "${topics.size} topic(s) ready. Tap Start Timer on any topic below to lock in.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
-                            }
-                            Button(
-                                onClick = onOpenTimerTab,
-                                modifier = Modifier.testTag("topics_start_timer_button")
-                            ) {
-                                Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text("Timer")
                             }
                         }
                     }
