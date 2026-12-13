@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STUDY PLANNER — Plan it. Lock in. Finish it.</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --surface-alt: #eef2ff;
+      --text: #141829;
+      --muted: #5a627a;
+      --primary: #3b3f8f;
+      --primary-hover: #2d3175;
+      --teal: #0f9d8a;
+      --amber: #d97706;
+      --danger: #dc2626;
+      --border: #dfe4f0;
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: linear-gradient(180deg, #e9edff 0%, var(--bg) 260px);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 20px 16px 84px;
+    }
+    .brand-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .logo-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: var(--primary);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+    h1, h2, h3, p { margin: 0; }
+    .subtitle { color: var(--muted); font-size: 14px; margin-top: 2px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: 0 4px 16px rgba(20, 24, 41, 0.05);
+      margin-bottom: 14px;
+    }
+    .hero-card {
+      background: var(--surface-alt);
+      border-color: #cbd5ff;
+    }
+    .stack { display: flex; flex-direction: column; gap: 12px; }
+    .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .space-between { justify-content: space-between; }
+    label { font-size: 13px; font-weight: 600; color: var(--muted); display: block; margin-bottom: 4px; }
+    input, textarea, select {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      font: inherit;
+      background: #fff;
+      color: var(--text);
+    }
+    input:focus, textarea:focus { outline: 2px solid var(--primary); border-color: transparent; }
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 18px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-teal { background: var(--teal); color: #fff; }
+    .avatar {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: var(--surface-alt);
+      border: 2px solid var(--primary);
+      display: grid;
+      place-items: center;
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--primary);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .avatar-sm { width: 46px; height: 46px; font-size: 16px; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(15, 157, 138, 0.14);
+      color: var(--teal);
+    }
+    .pill-amber { background: rgba(217, 119, 6, 0.15); color: var(--amber); }
+    .pill-danger { background: rgba(220, 38, 38, 0.14); color: var(--danger); }
+    .error-box {
+      background: #fee2e2;
+      color: #991b1b;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .nav-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 12px;
+      z-index: 10;
+    }
+    .nav-btn {
+      flex: 1;
+      max-width: 150px;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 10px;
+      border-radius: 12px;
+      font-size: 13px;
+    }
+    .nav-btn.active { background: var(--surface-alt); color: var(--primary); }
+    .topic-item {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      background: #fff;
+    }
+    .footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 24px;
+      line-height: 1.7;
+    }
+    .footer button {
+      background: none;
+      color: var(--primary);
+      padding: 2px 6px;
+      min-height: auto;
+      font-size: 12px;
+    }
+    /* Full-screen Pitch-Black Screen-Off Lockout Overlay */
+    .lockout-overlay {
+      position: fixed;
+      inset: 0;
+      background: #000000;
+      color: #ffffff;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      overflow-y: auto;
+    }
+    .lockout-inner { max-width: 480px; width: 100%; display: flex; flex-direction: column; gap: 16px; align-items: center; }
+    .countdown { font-size: clamp(44px, 11vw, 68px); font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 2px; }
+    .lockout-card {
+      width: 100%;
+      background: #10131e;
+      border: 1px solid #222940;
+      border-radius: 14px;
+      padding: 14px;
+      text-align: left;
+    }
+    .lockout-card input, .lockout-card textarea {
+      background: #070910;
+      color: #fff;
+      border-color: #2c3452;
+    }
+    .hidden { display: none !important; }
+    dialog {
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      max-width: 440px;
+      width: calc(100% - 32px);
+      box-shadow: 0 20px 45px rgba(0,0,0,0.25);
+    }
+    dialog::backdrop { background: rgba(10, 14, 28, 0.55); }
+  </style>
+</head>
+<body>
+  <div class="container" id="appRoot"></div>
+  <div class="nav-bar hidden" id="navBar"></div>
+  <div class="lockout-overlay hidden" id="lockoutOverlay"></div>
+  <dialog id="modalDialog"></dialog>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "study_planner_vercel_v1";
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) return JSON.parse(raw);
+        } catch (_) {}
+        return {
+          profile: null,
+          topics: [],
+          sessions: [],
+          activeSession: null
+        };
+      }
+
+      let state = loadState();
+      let currentTab = "home";
+      let profileFormOpen = false;
+      let pendingDp = null;
+      let timerInterval = null;
+      let wakeLock = null;
+      let alarmOsc = null;
+      let audioCtx = null;
+
+      function saveState() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      }
+
+      function uid() {
+        return Math.random().toString(36).slice(2) + Date.now().toString(36);
+      }
+
+      function isValidEmail(email) {
+        return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test((email || "").trim());
+      }
+
+      function isValidPhone(phone) {
+        const d = (phone || "").replace(/\D/g, "");
+        return d.length >= 7 && d.length <= 15;
+      }
+
+      function matchesAuthorisedUser(profile, input) {
+        if (!profile) return false;
+        const clean = (input || "").trim();
+        if (!clean) return false;
+        const emailMatch = profile.email && clean.toLowerCase() === profile.email.trim().toLowerCase();
+        const inDigits = clean.replace(/\D/g, "");
+        const savedDigits = (profile.phone || "").replace(/\D/g, "");
+        const phoneMatch = savedDigits.length >= 7 && (
+          inDigits === savedDigits ||
+          (inDigits.length >= 10 && savedDigits.length >= 10 && inDigits.slice(-10) === savedDigits.slice(-10))
+        );
+        return Boolean(emailMatch || phoneMatch);
+      }
+
+      function formatCountdown(ms) {
+        const totalSec = Math.max(0, Math.floor(ms / 1000));
+        const h = String(Math.floor(totalSec / 3600)).padStart(2, "0");
+        const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, "0");
+        const s = String(totalSec % 60).padStart(2, "0");
+        return h + ":" + m + ":" + s;
+      }
+
+      function el(tag, attrs, children) {
+        const node = document.createElement(tag);
+        if (attrs) {
+          Object.entries(attrs).forEach(([k, v]) => {
+            if (k === "class") node.className = v;
+            else if (k.startsWith("on") && typeof v === "function") node.addEventListener(k.slice(2).toLowerCase(), v);
+            else if (k === "disabled") { if (v) node.disabled = true; }
+            else if (k === "value") node.value = v;
+            else node.setAttribute(k, v);
+          });
+        }
+        (children || []).forEach(c => {
+          if (c == null) return;
+          node.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+        });
+        return node;
+      }
+
+      function createAvatar(dpDataUrl, name, small) {
+        const wrap = el("div", { class: "avatar" + (small ? " avatar-sm" : "") });
+        if (dpDataUrl) {
+          wrap.appendChild(el("img", { src: dpDataUrl, alt: name || "Profile avatar" }));
+        } else {
+          const initials = (name || "ST").trim().split(/\s+/).slice(0, 2).map(w => w[0]?.toUpperCase() || "").join("") || "ST";
+          wrap.textContent = initials;
+        }
+        return wrap;
+      }
+
+      function handlePhotoUpload(file, cb) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+          const img = new Image();
+          img.onload = function () {
+            const maxDim = 256;
+            const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+            cb(canvas.toDataURL("image/jpeg", 0.82));
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function showModal(title, bodyBuilder) {
+        const dlg = document.getElementById("modalDialog");
+        dlg.innerHTML = "";
+        dlg.appendChild(el("div", { class: "stack" }, [
+          el("h3", {}, [title]),
+          bodyBuilder(() => dlg.close())
+        ]));
+        dlg.showModal();
+      }
+
+      function renderFooter() {
+        return el("div", { class: "footer" }, [
+          el("div", {}, ["Created by DIVYAM · Support: rgoenka@gmail.com"]),
+          el("div", {}, [
+            el("button", { onClick: () => showLegal("Terms of Use") }, ["Terms"]),
+            " · ",
+            el("button", { onClick: () => showLegal("Privacy Policy") }, ["Privacy"]),
+            " · ",
+            el("button", { onClick: () => showLegal("Contact & Support") }, ["Contact"])
+          ]),
+          el("div", {}, ["© 2026 STUDY PLANNER. All rights reserved. · Native Android build available in repository (app/)."])
+        ]);
+      }
+
+      function showLegal(kind) {
+        showModal(kind, (close) => {
+          const msgs = {
+            "Terms of Use": "STUDY PLANNER is created by DIVYAM. Focus Lock uses Fullscreen mode, Wake Lock, and tab-leave detection; browsers cannot forcibly lock OS hardware keys. For the strongest lock on phones, enable Android Screen Pinning or iOS Guided Access.",
+            "Privacy Policy": "Offline Device-Local Mode: Your profile, DP, topics, and study session logs are stored only in your browser's local storage on this device.",
+            "Contact & Support": "Creator: DIVYAM · Support Email: rgoenka@gmail.com (Response within 24–48 business hours)."
+          };
+          return el("div", { class: "stack" }, [
+            el("p", { style: "color: var(--muted); font-size: 14px; line-height: 1.5;" }, [msgs[kind]]),
+            el("button", { class: "btn-primary", onClick: close }, ["Close"])
+          ]);
+        });
+      }
+
+      function startAlarmSound() {
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.value = 660;
+          gain.gain.value = 0.08;
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          alarmOsc = osc;
+        } catch (_) {}
+      }
+
+      function stopAlarmSound() {
+        try { if (alarmOsc) { alarmOsc.stop(); alarmOsc.disconnect(); } } catch (_) {}
+        alarmOsc = null;
+      }
+
+      async function requestFocusEnvironment() {
+        try {
+          if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+            await document.documentElement.requestFullscreen();
+          }
+        } catch (_) {}
+        try {
+          if ("wakeLock" in navigator && !wakeLock) {
+            wakeLock = await navigator.wakeLock.request("screen");
+          }
+        } catch (_) {}
+      }
+
+      function releaseFocusEnvironment() {
+        try { if (document.fullscreenElement) document.exitFullscreen(); } catch (_) {}
+        try { if (wakeLock) { wakeLock.release(); wakeLock = null; } } catch (_) {}
+      }
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden && state.activeSession && !state.activeSession.alarmRinging) {
+          state.activeSession.tabLeaves = (state.activeSession.tabLeaves || 0) + 1;
+          saveState();
+          render();
+        }
+      });
+
+      function startSessionForTopic(topic, minutes) {
+        const dur = Math.max(5, Math.min(240, Number(minutes) || topic.estMinutes || 25));
+        const now = Date.now();
+        state.activeSession = {
+          id: uid(),
+          topicId: topic.id,
+          topicTitle: topic.title,
+          topicNotes: topic.notes || "",
+          durationMin: dur,
+          startAtMs: now,
+          endAtMs: now + dur * 60 * 1000,
+          tabLeaves: 0,
+          alarmRinging: false,
+          completed: false
+        };
+        const t = state.topics.find(x => x.id === topic.id);
+        if (t && t.status === "Not Started") t.status = "In Progress";
+        saveState();
+        requestFocusEnvironment();
+        ensureTimerTicking();
+        render();
+      }
+
+      function ensureTimerTicking() {
+        if (timerInterval) clearInterval(timerInterval);
+        if (!state.activeSession) return;
+        timerInterval = setInterval(() => {
+          if (!state.activeSession) { clearInterval(timerInterval); return; }
+          const rem = state.activeSession.endAtMs - Date.now();
+          const cd = document.getElementById("lockCountdown");
+          if (cd) cd.textContent = formatCountdown(rem);
+          if (rem <= 0 && !state.activeSession.completed) {
+            state.activeSession.completed = true;
+            state.activeSession.alarmRinging = true;
+            saveState();
+            startAlarmSound();
+            clearInterval(timerInterval);
+            render();
+          }
+        }, 500);
+      }
+
+      function finishSession(status, exitReason) {
+        const s = state.activeSession;
+        if (!s) return;
+        stopAlarmSound();
+        releaseFocusEnvironment();
+        state.sessions.unshift({
+          id: s.id,
+          topicTitle: s.topicTitle,
+          durationMin: s.durationMin,
+          startAtMs: s.startAtMs,
+          status,
+          tabLeaves: s.tabLeaves || 0,
+          exitReason: exitReason || ""
+        });
+        if (status === "Completed") {
+          const t = state.topics.find(x => x.id === s.topicId);
+          if (t) t.status = "Completed";
+        }
+        state.activeSession = null;
+        saveState();
+        render();
+      }
+
+      function openEmergencyExitModal() {
+        const s = state.activeSession;
+        if (!s) return;
+        const notesWords = (s.topicNotes || s.topicTitle).split(/[\s,.;]+/).filter(w => w.length >= 4);
+        const keyTerm = notesWords[0] || s.topicTitle.split(/\s+/)[0] || "focus";
+        const questions = [
+          {
+            prompt: "1/3: Which study topic is currently locked in this session?",
+            answer: s.topicTitle.toLowerCase(),
+            hint: "Type the topic title (or key word from it)."
+          },
+          {
+            prompt: "2/3: How many minutes was this focus block set for?",
+            answer: String(s.durationMin),
+            hint: "Enter the session duration in minutes."
+          },
+          {
+            prompt: "3/3: Type one key word from your topic or study notes ('" + keyTerm + "'):",
+            answer: keyTerm.toLowerCase(),
+            hint: "Verify your study material."
+          }
+        ];
+        let step = 0;
+
+        showModal("Emergency Exit Verification", (close) => {
+          const wrap = el("div", { class: "stack" });
+          const qText = el("p", { style: "font-weight:700;" });
+          const hintText = el("p", { style: "font-size:12px; color:var(--muted);" });
+          const ansInput = el("input", { placeholder: "Enter answer" });
+          const reasonInput = el("input", { placeholder: "Reason for exiting early (optional)" });
+          const errBox = el("div", { class: "error-box hidden" });
+
+          function refreshQ() {
+            qText.textContent = questions[step].prompt;
+            hintText.textContent = questions[step].hint;
+            ansInput.value = "";
+            errBox.classList.add("hidden");
+          }
+          refreshQ();
+
+          const checkBtn = el("button", {
+            class: "btn-primary",
+            onClick: () => {
+              const userVal = ansInput.value.trim().toLowerCase();
+              const expected = questions[step].answer;
+              if (!userVal || (!userVal.includes(expected) && !expected.includes(userVal))) {
+                errBox.textContent = "Answer didn't match. Check the prompt and try again.";
+                errBox.classList.remove("hidden");
+                return;
+              }
+              step++;
+              if (step >= questions.length) {
+                close();
+                finishSession("Exited Early", reasonInput.value.trim() || "Verified early exit");
+              } else {
+                refreshQ();
+              }
+            }
+          }, ["Verify Answer"]);
+
+          wrap.append(qText, hintText, ansInput, reasonInput, errBox, el("div", { class: "row" }, [
+            checkBtn,
+            el("button", { class: "btn-outline", onClick: close }, ["Back to Focus"])
+          ]));
+          return wrap;
+        });
+      }
+
+      function renderMakeProfileGate() {
+        const root = document.getElementById("appRoot");
+        root.innerHTML = "";
+        document.getElementById("navBar").classList.add("hidden");
+
+        const existing = state.profile;
+        const header = el("div", { class: "stack", style: "align-items:center; text-align:center; margin: 24px 0;" }, [
+          el("div", { class: "logo-badge" }, ["SP"]),
+          el("div", { style: "font-weight:800; color:var(--primary); font-size:13px; letter-spacing:1px;" }, ["STUDY PLANNER"]),
+          el("h1", {}, ["Plan it. Lock in. Finish it."])
+        ]);
+        root.appendChild(header);
+
+        if (!profileFormOpen) {
+          if (existing) {
+            const unlockInput = el("input", { placeholder: "Registered Gmail or Phone Number" });
+            const unlockErr = el("div", { class: "error-box hidden" });
+            const unlockCard = el("div", { class: "card stack", style: "align-items:center; text-align:center;" }, [
+              createAvatar(existing.dpDataUrl, existing.displayName, false),
+              el("h2", {}, ["Welcome back, " + existing.displayName]),
+              el("p", { class: "subtitle" }, [(existing.country ? existing.country + " · " : "") + "Profile Logged Out"]),
+              unlockInput,
+              unlockErr,
+              el("button", {
+                class: "btn-primary",
+                style: "width:100%;",
+                onClick: () => {
+                  if (!matchesAuthorisedUser(existing, unlockInput.value)) {
+                    unlockErr.textContent = "Verification failed. Enter your registered Gmail or Phone Number.";
+                    unlockErr.classList.remove("hidden");
+                    return;
+                  }
+                  state.profile.isLoggedIn = true;
+                  saveState();
+                  render();
+                }
+              }, ["Log In as " + existing.displayName])
+            ]);
+            root.appendChild(unlockCard);
+          }
+
+          const welcomeCard = el("div", { class: "card stack", style: "align-items:center; text-align:center;" }, [
+            el("h2", {}, [existing ? "Start Fresh" : "Welcome to Study Planner"]),
+            el("p", { class: "subtitle" }, ["Create your personal student profile on this device to get started."]),
+            el("button", {
+              class: existing ? "btn-outline" : "btn-primary",
+              style: "width:100%;",
+              onClick: () => { profileFormOpen = true; pendingDp = null; render(); }
+            }, [existing ? "MAKE NEW PROFILE" : "MAKE PROFILE"])
+          ]);
+          root.appendChild(welcomeCard);
+          return;
+        }
+
+        const nameIn = el("input", { placeholder: "e.g. Divyam Goenka" });
+        const phoneIn = el("input", { type: "tel", placeholder: "+91 98765 43210" });
+        const gmailIn = el("input", { type: "email", placeholder: "yourname@gmail.com" });
+        const countryIn = el("input", { placeholder: "e.g. India" });
+        const dpPreview = el("div", { class: "row", style: "justify-content:center;" }, [
+          createAvatar(pendingDp, "", false)
+        ]);
+        const fileIn = el("input", {
+          type: "file",
+          accept: "image/*",
+          class: "hidden",
+          onChange: (e) => {
+            handlePhotoUpload(e.target.files[0], (dataUrl) => {
+              pendingDp = dataUrl;
+              dpPreview.innerHTML = "";
+              dpPreview.appendChild(createAvatar(pendingDp, nameIn.value, false));
+            });
+          }
+        });
+        const errBox = el("div", { class: "error-box hidden" });
+
+        const formCard = el("div", { class: "card stack" }, [
+          el("h2", {}, ["Make Your Profile"]),
+          el("p", { class: "subtitle" }, ["Tell us a bit about yourself to unlock Study Planner."]),
+          dpPreview,
+          el("div", { class: "row", style: "justify-content:center;" }, [
+            el("button", { type: "button", class: "btn-outline", onClick: () => fileIn.click() }, ["Upload DP (Optional)"]),
+            fileIn
+          ]),
+          el("div", {}, [el("label", {}, ["Full Name"]), nameIn]),
+          el("div", {}, [el("label", {}, ["Phone Number"]), phoneIn]),
+          el("div", {}, [el("label", {}, ["Gmail"]), gmailIn]),
+          el("div", {}, [el("label", {}, ["Country"]), countryIn]),
+          errBox,
+          el("button", {
+            class: "btn-primary",
+            onClick: () => {
+              const name = nameIn.value.trim();
+              const phone = phoneIn.value.trim();
+              const gmail = gmailIn.value.trim();
+              const country = countryIn.value.trim();
+              if (!name) { errBox.textContent = "Please enter your name."; errBox.classList.remove("hidden"); return; }
+              if (!isValidPhone(phone)) { errBox.textContent = "Please enter a valid phone number (7–15 digits)."; errBox.classList.remove("hidden"); return; }
+              if (!isValidEmail(gmail)) { errBox.textContent = "Please enter a valid Gmail address."; errBox.classList.remove("hidden"); return; }
+              if (!country) { errBox.textContent = "Please enter your country."; errBox.classList.remove("hidden"); return; }
+              state.profile = {
+                displayName: name,
+                phone,
+                email: gmail,
+                country,
+                dpDataUrl: pendingDp,
+                isLoggedIn: true
+              };
+              profileFormOpen = false;
+              saveState();
+              render();
+            }
+          }, ["Save Profile"]),
+          el("button", { class: "btn-outline", onClick: () => { profileFormOpen = false; render(); } }, ["Back"])
+        ]);
+        root.appendChild(formCard);
+      }
+
+      function renderLockoutOverlay() {
+        const overlay = document.getElementById("lockoutOverlay");
+        const s = state.activeSession;
+        if (!s) {
+          overlay.classList.add("hidden");
+          overlay.innerHTML = "";
+          return;
+        }
+        overlay.classList.remove("hidden");
+        overlay.innerHTML = "";
+
+        const rem = Math.max(0, s.endAtMs - Date.now());
+        const noteIn = el("textarea", { rows: "2", placeholder: "Notes covered so far..." });
+        noteIn.value = s.topicNotes || "";
+        noteIn.addEventListener("input", () => {
+          s.topicNotes = noteIn.value;
+          saveState();
+        });
+
+        const inner = el("div", { class: "lockout-inner" }, [
+          el("span", { class: "pill" }, [s.alarmRinging ? "SESSION COMPLETE" : "SCREEN-OFF LOCKOUT ACTIVE"]),
+          el("h1", {}, [s.topicTitle]),
+          el("p", { style: "color:#9ea5bf; font-size:14px;" }, ["Phone is locked to this study session until the timer finishes."]),
+          el("div", { class: "countdown", id: "lockCountdown" }, [formatCountdown(rem)]),
+          el("div", { class: "pill pill-amber" }, ["Tab / app switches detected: " + (s.tabLeaves || 0)]),
+          el("div", { class: "lockout-card stack" }, [
+            el("label", { style: "color:#cbd5ff;" }, ["Quick Notes (used for Emergency Exit verification)"]),
+            noteIn
+          ]),
+          s.alarmRinging
+            ? el("button", { class: "btn-danger", style: "width:100%;", onClick: () => finishSession("Completed", "") }, ["STOP ALARM & MARK COMPLETE"])
+            : el("button", { class: "btn-outline", style: "width:100%; color:#fbbf24; border-color:#523c15;", onClick: openEmergencyExitModal }, ["Emergency Exit (Requires 3-Step Verification)"]),
+          el("p", { style: "color:#7e86a3; font-size:12px;" }, ["Browsers cannot power off device hardware. For full OS lock on Android or iPhone, enable Screen Pinning or Guided Access."])
+        ]);
+        overlay.appendChild(inner);
+      }
+
+      function renderMainShell() {
+        const root = document.getElementById("appRoot");
+        const nav = document.getElementById("navBar");
+        const profile = state.profile;
+        root.innerHTML = "";
+        nav.classList.remove("hidden");
+        nav.innerHTML = "";
+
+        const tabs = [
+          { id: "home", label: "Home" },
+          { id: "topics", label: "Topics" },
+          { id: "history", label: "History" },
+          { id: "settings", label: "Settings" }
+        ];
+        tabs.forEach(t => {
+          nav.appendChild(el("button", {
+            class: "nav-btn" + (currentTab === t.id ? " active" : ""),
+            onClick: () => { currentTab = t.id; render(); }
+          }, [t.label]));
+        });
+
+        root.appendChild(el("div", { class: "brand-header" }, [
+          el("div", { class: "brand-title" }, [
+            createAvatar(profile.dpDataUrl, profile.displayName, true),
+            el("div", {}, [
+              el("h2", {}, ["Welcome back, " + profile.displayName]),
+              el("p", { class: "subtitle" }, ["Plan it. Lock in. Finish it." + (profile.country ? " · " + profile.country : "")])
+            ])
+          ]),
+          el("span", { class: "pill" }, [state.topics.length + " topic(s)"])
+        ]));
+
+        if (currentTab === "home") {
+          const hasTopics = state.topics.length > 0;
+          const completedCount = state.topics.filter(t => t.status === "Completed").length;
+          const weeklyMins = state.sessions.filter(s => s.status === "Completed").reduce((a, b) => a + b.durationMin, 0);
+
+          root.appendChild(el("div", { class: "card hero-card stack" }, [
+            el("span", { style: "font-size:12px; font-weight:800; color:var(--primary);" }, [
+              hasTopics ? "TIMER READY TO LOCK IN" : "ADD A TOPIC TO ENABLE TIMER"
+            ]),
+            el("p", {}, [
+              hasTopics
+                ? "Topics are ready! Start a focus session to lock the screen and stay on task."
+                : "Add at least one study topic first. The Focus Timer unlocks automatically once you add a topic."
+            ]),
+            hasTopics
+              ? el("div", { class: "row" }, [
+                  el("button", {
+                    class: "btn-primary",
+                    style: "flex:1;",
+                    onClick: () => startSessionForTopic(state.topics[0], state.topics[0].estMinutes)
+                  }, ["Start Focus Session"]),
+                  el("button", { class: "btn-outline", style: "flex:1;", onClick: () => { currentTab = "topics"; render(); } }, ["Topics"])
+                ])
+              : el("button", { class: "btn-primary", onClick: () => { currentTab = "topics"; render(); } }, ["Add Topics"])
+          ]));
+
+          root.appendChild(el("div", { class: "card row space-between" }, [
+            el("div", {}, [
+              el("h3", {}, [completedCount + " / " + state.topics.length + " Topics Completed"]),
+              el("p", { class: "subtitle" }, [weeklyMins + " focused minutes · " + state.sessions.length + " session(s)"])
+            ]),
+            el("span", { class: "pill" }, ["Local Device Storage"])
+          ]));
+        }
+
+        if (currentTab === "topics") {
+          const titleIn = el("input", { placeholder: "Topic title (e.g. Kinematics Chapter 3)" });
+          const notesIn = el("textarea", { rows: "2", placeholder: "Study notes (optional, used for Emergency Exit check)" });
+          const minsIn = el("input", { type: "number", value: "25", min: "5", max: "240" });
+
+          root.appendChild(el("div", { class: "card stack" }, [
+            el("h3", {}, ["Study Topics"]),
+            el("p", { class: "subtitle" }, [
+              state.topics.length === 0
+                ? "Timer Locked — Add at least one topic below to unlock Focus Timer."
+                : "Focus Timer Enabled — Tap Start Timer on any topic below."
+            ]),
+            el("div", {}, [el("label", {}, ["Topic Title"]), titleIn]),
+            el("div", {}, [el("label", {}, ["Notes"]), notesIn]),
+            el("div", {}, [el("label", {}, ["Timer Duration (minutes, 5–240)"]), minsIn]),
+            el("button", {
+              class: "btn-primary",
+              onClick: () => {
+                const title = titleIn.value.trim();
+                if (!title) return;
+                state.topics.unshift({
+                  id: uid(),
+                  title,
+                  notes: notesIn.value.trim(),
+                  estMinutes: Math.max(5, Math.min(240, Number(minsIn.value) || 25)),
+                  status: "Not Started"
+                });
+                saveState();
+                render();
+              }
+            }, ["Add Topic"])
+          ]));
+
+          state.topics.forEach(t => {
+            root.appendChild(el("div", { class: "topic-item stack", style: "margin-bottom:10px;" }, [
+              el("div", { class: "row space-between" }, [
+                el("div", {}, [
+                  el("h3", {}, [t.title]),
+                  el("p", { class: "subtitle" }, [t.estMinutes + " min · " + t.status])
+                ]),
+                el("button", {
+                  class: "btn-outline",
+                  onClick: () => {
+                    state.topics = state.topics.filter(x => x.id !== t.id);
+                    saveState();
+                    render();
+                  }
+                }, ["Delete"])
+              ]),
+              t.notes ? el("p", { class: "subtitle" }, [t.notes]) : null,
+              el("div", { class: "row space-between" }, [
+                el("button", {
+                  class: "btn-outline",
+                  onClick: () => {
+                    const order = ["Not Started", "In Progress", "Completed"];
+                    t.status = order[(order.indexOf(t.status) + 1) % order.length];
+                    saveState();
+                    render();
+                  }
+                }, ["Status: " + t.status]),
+                el("button", {
+                  class: "btn-teal",
+                  onClick: () => startSessionForTopic(t, t.estMinutes)
+                }, ["Start Timer (" + t.estMinutes + "m)"])
+              ])
+            ]));
+          });
+        }
+
+        if (currentTab === "history") {
+          root.appendChild(el("div", { class: "card stack" }, [
+            el("h3", {}, ["Session History"]),
+            state.sessions.length === 0
+              ? el("p", { class: "subtitle" }, ["No focus sessions recorded yet. Add a topic and start a timer to log your study history."])
+              : el("div", { class: "stack" }, state.sessions.map(s =>
+                  el("div", { class: "topic-item" }, [
+                    el("div", { class: "row space-between" }, [
+                      el("strong", {}, [s.topicTitle]),
+                      el("span", { class: s.status === "Completed" ? "pill" : "pill pill-danger" }, [s.status])
+                    ]),
+                    el("p", { class: "subtitle" }, [
+                      s.durationMin + " min · " + s.tabLeaves + " leave(s)" + (s.exitReason ? " · " + s.exitReason : "")
+                    ])
+                  ])
+                ))
+          ]));
+        }
+
+        if (currentTab === "settings") {
+          const nameIn = el("input", { value: profile.displayName });
+          const phoneIn = el("input", { value: profile.phone });
+          const emailIn = el("input", { value: profile.email });
+          const countryIn = el("input", { value: profile.country });
+
+          root.appendChild(el("div", { class: "card stack" }, [
+            el("h3", {}, ["Profile Settings"]),
+            el("div", {}, [el("label", {}, ["Full Name"]), nameIn]),
+            el("div", {}, [el("label", {}, ["Phone Number"]), phoneIn]),
+            el("div", {}, [el("label", {}, ["Gmail"]), emailIn]),
+            el("div", {}, [el("label", {}, ["Country"]), countryIn]),
+            el("button", {
+              class: "btn-primary",
+              onClick: () => {
+                if (nameIn.value.trim()) profile.displayName = nameIn.value.trim();
+                if (isValidPhone(phoneIn.value)) profile.phone = phoneIn.value.trim();
+                if (isValidEmail(emailIn.value)) profile.email = emailIn.value.trim();
+                if (countryIn.value.trim()) profile.country = countryIn.value.trim();
+                saveState();
+                render();
+              }
+            }, ["Save Profile Changes"])
+          ]));
+
+          root.appendChild(el("div", { class: "card stack" }, [
+            el("h3", {}, ["Authorised Session & Backup"]),
+            el("p", { class: "subtitle" }, ["You stay logged in permanently until you verify your registered Gmail or Phone Number to log out."]),
+            el("button", {
+              class: "btn-outline",
+              onClick: () => {
+                showModal("Authorised User Logout", (close) => {
+                  const cred = el("input", { placeholder: "Registered Gmail or Phone Number" });
+                  const err = el("div", { class: "error-box hidden" });
+                  return el("div", { class: "stack" }, [
+                    el("p", { class: "subtitle" }, ["Verify you are " + profile.displayName + " to log out. Your topics and history stay saved."]),
+                    cred,
+                    err,
+                    el("div", { class: "row" }, [
+                      el("button", {
+                        class: "btn-primary",
+                        onClick: () => {
+                          if (!matchesAuthorisedUser(profile, cred.value)) {
+                            err.textContent = "Verification failed. Enter your registered Gmail or Phone Number.";
+                            err.classList.remove("hidden");
+                            return;
+                          }
+                          state.profile.isLoggedIn = false;
+                          saveState();
+                          close();
+                          render();
+                        }
+                      }, ["Confirm Logout"]),
+                      el("button", { class: "btn-outline", onClick: close }, ["Cancel"])
+                    ])
+                  ]);
+                });
+              }
+            }, ["Logout (Authorised User Only)"]),
+            el("button", {
+              class: "btn-outline",
+              onClick: () => {
+                const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+                const a = document.createElement("a");
+                a.href = URL.createObjectURL(blob);
+                a.download = "study_planner_backup.json";
+                a.click();
+              }
+            }, ["Export Backup (JSON)"])
+          ]));
+        }
+
+        root.appendChild(renderFooter());
+      }
+
+      function render() {
+        if (!state.profile || !state.profile.isLoggedIn) {
+          renderMakeProfileGate();
+        } else {
+          renderMainShell();
+        }
+        renderLockoutOverlay();
+      }
+
+      if (state.activeSession) ensureTimerTicking();
+      render();
+    })();
+  </script>
+</body>
+</html>
